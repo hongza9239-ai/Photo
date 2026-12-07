@@ -1,0 +1,556 @@
+<title>Photo App Demo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one phone-sized stage, centered; the app itself is a single light theme with an orange accent and squircle shapes. */
+:root{
+  --accent:#E2742B; --ink:#111114; --muted:#8A8A8F; --chip:#F2F2F3; --sel:#FBE3D2; --danger:#8C1D18;
+  --stage:#E9E6E2; --card:#FFFFFF; --r:12px; --r-lg:28px;
+  --font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:var(--stage);color:var(--ink);font-family:var(--font);padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;align-items:center;gap:10px;min-height:100vh;user-select:none}
+.hint{font-size:12.5px;color:#6b6762;max-width:390px;text-align:center;line-height:1.45}
+.phone{position:relative;width:100%;max-width:390px;height:min(780px,calc(100vh - 80px));min-height:620px;background:#fff;border-radius:34px;overflow:hidden;box-shadow:0 0 0 8px #1b1b1f,0 20px 50px rgba(0,0,0,.25)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.press{transition:transform .25s cubic-bezier(.2,0,0,1)}.press:active{transform:scale(.94)}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff}
+.top{display:flex;align-items:center;gap:10px;padding:44px 16px 8px}
+.top h1{margin:0;flex:1;font-size:34px;font-weight:700}
+.sq{width:44px;height:44px;border-radius:14px;background:var(--sel);color:var(--accent);display:grid;place-items:center;position:relative}
+.menu{position:absolute;right:16px;top:96px;background:#fff;border-radius:18px;box-shadow:0 8px 30px rgba(0,0,0,.2);padding:6px;z-index:30;min-width:170px}
+.menu button{display:block;width:100%;text-align:left;padding:10px 14px;border-radius:12px;font-size:15px}
+.menu button:hover{background:var(--chip)}
+.scroll{flex:1;overflow-y:auto;padding-bottom:90px}
+.day{font-size:15px;font-weight:600;padding:12px 16px 6px}
+.grid{display:grid;gap:2px;padding:0 2px}
+.ph{position:relative;aspect-ratio:1;overflow:hidden;transition:padding .2s}
+.pic{position:absolute;inset:0}
+.ph .pic{position:absolute;inset:0;transition:inset .2s,border-radius .2s}
+.ph.sel .pic{inset:8px;border-radius:6px}
+.ph .chk{position:absolute;left:6px;top:6px;width:24px;height:24px;border-radius:8px;border:2px solid #fff;background:rgba(0,0,0,.25);display:none;place-items:center;color:#fff}
+.sel-mode .ph .chk{display:grid}.ph.sel .chk{background:var(--accent)}
+.ph .fav{position:absolute;left:6px;bottom:6px;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.ph .dur{position:absolute;right:6px;bottom:6px;font-size:11px;font-weight:600;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);display:flex;align-items:center;gap:3px}
+.ph .dur svg{width:12px;height:12px;fill:#fff;stroke:none}
+.tabs{position:absolute;left:0;right:0;bottom:0;display:flex;padding:8px 24px 22px;background:rgba(255,255,255,.92);backdrop-filter:blur(14px);border-top:1px solid #eee;z-index:20}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--muted);padding-top:6px}
+.tab.on{color:var(--accent)}.tab .ln{width:56px;height:3px;border-radius:3px;background:transparent;margin-top:3px}.tab.on .ln{background:var(--accent)}
+.selbar{position:absolute;left:12px;right:12px;bottom:16px;height:56px;border-radius:18px;background:rgba(255,255,255,.95);box-shadow:0 6px 24px rgba(0,0,0,.18);display:flex;align-items:center;padding:0 8px;z-index:25}
+.selbar .cnt{flex:1;font-weight:600;padding-left:10px}
+.selbar button{height:40px;padding:0 14px;border-radius:12px;font-weight:600;display:flex;gap:6px;align-items:center}
+.pills{display:flex;gap:8px;padding:6px 16px 12px}
+.pill{height:38px;padding:0 16px;border-radius:12px;background:#fff;border:1px solid #e6e6e8;display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px;transition:background .22s,color .22s}
+.pill.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.cards{display:grid;grid-template-columns:1fr;gap:12px;padding:4px 16px}
+.acard{border-radius:20px;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.09);padding:10px;display:flex;gap:8px;align-items:stretch;width:100%;text-align:left}
+.acard .big{width:62%;aspect-ratio:1.15;border-radius:14px;background:var(--chip);overflow:hidden;position:relative}
+.acard .sm{flex:1;display:flex;flex-direction:column;gap:8px}.acard .sm>div{flex:1;border-radius:14px;background:var(--chip);overflow:hidden;position:relative}
+.acard .meta{position:absolute;left:0;right:0;bottom:0;padding:10px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.55));font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.acard .meta small{font-weight:500;opacity:.9}
+.fill{position:absolute;inset:0}
+/* viewer */
+.viewer{background:#fff;z-index:40}
+.stage{flex:1;position:relative;display:grid;place-items:center;background:#fff;overflow:hidden}
+.photo{width:100%;aspect-ratio:3/4;position:relative;overflow:hidden;transition:filter .2s,transform .3s cubic-bezier(.2,0,0,1)}
+.vtop{position:absolute;top:44px;left:16px;right:16px;display:flex;justify-content:space-between;z-index:5}
+.glass{background:rgba(255,255,255,.2);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:14px}
+.vbar{position:absolute;left:12px;right:12px;bottom:14px;z-index:6;display:flex;flex-direction:column;gap:8px}
+.vbar .row{display:flex;justify-content:space-around;padding:10px 6px;border-radius:22px;background:rgba(255,255,255,.2);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.45);color:#fff}
+.vbar .row button{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45))}
+.vbar .row button.liked{background:var(--accent);filter:none}
+.hidden-chrome .vtop,.hidden-chrome .vbar{opacity:0;pointer-events:none}
+.vtop,.vbar{transition:opacity .32s cubic-bezier(.2,0,0,1)}
+.vc{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:18px}
+.vc .t{font-size:12px;font-weight:600;min-width:34px}
+.track{flex:1;height:5px;border-radius:5px;background:rgba(255,255,255,.4);position:relative}.track i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:#fff}
+.play{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:88px;height:88px;border-radius:28px;background:rgba(0,0,0,.35);display:grid;place-items:center;color:#fff;z-index:4}
+.play svg{width:38px;height:38px;fill:#fff;stroke:none}
+/* info sheet */
+.info{border-radius:28px;background:rgba(255,255,255,.88);backdrop-filter:blur(18px);padding:10px 16px 14px;display:flex;flex-direction:column;gap:14px;color:var(--ink);box-shadow:0 8px 30px rgba(0,0,0,.18)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.handle{width:44px;height:5px;border-radius:5px;background:rgba(0,0,0,.22);align-self:center}
+.irow{display:flex;gap:14px;align-items:center}
+.ithumb{width:88px;height:88px;border-radius:18px;position:relative;overflow:hidden;flex:none}
+.iname{font-size:20px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.idate{font-size:15px;color:rgba(17,17,20,.6);margin-top:4px}
+.x{width:40px;height:40px;border-radius:13px;background:rgba(17,17,20,.08);display:grid;place-items:center;flex:none}
+.stats{display:flex;align-items:center}.stats>div{flex:1;display:flex;justify-content:center;align-items:center;gap:6px;font-weight:500;font-size:15px;white-space:nowrap}
+.stats svg{width:20px;height:20px;opacity:.65}.stats hr{width:1px;height:22px;border:0;background:rgba(17,17,20,.18);margin:0}
+.tags{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
+.tg{display:flex;gap:6px;align-items:center;padding:10px 16px;border-radius:999px;font-weight:600;font-size:16px;flex:none}
+/* dialogs */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:60;display:grid;place-items:center;padding:24px}
+@keyframes fade{from{opacity:0}}
+.dlg{background:#fff;border-radius:36px;padding:20px;width:100%;display:flex;flex-direction:column;gap:14px}
+.dlg h3{margin:0;font-size:24px;flex:1}.dh{display:flex;align-items:center;gap:12px}.dx{width:44px;height:44px;border-radius:50%;background:var(--chip);display:grid;place-items:center}.dfoot{display:flex;gap:12px}.dfoot .btn{flex:1}.dfoot .btn.p{flex:1.3}
+.btn{height:56px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;background:var(--chip);font-weight:600;font-size:15px;width:100%}
+.btn.p{background:var(--accent);color:#fff}.btn.d{background:var(--danger);color:#fff}.btn:disabled{color:var(--muted)}
+.trow{display:flex;align-items:center;padding:12px 14px;border-radius:var(--r);background:var(--chip);font-weight:500;gap:8px;width:100%;text-align:left}
+.trow.on{background:var(--sel)}.trow span{flex:1}.trow em{font-style:normal;color:var(--muted)}
+.inp{height:56px;border-radius:999px;border:1.5px solid #cfcfd3;padding:0 14px;font:inherit;width:100%;outline:none;user-select:text}.inp:focus{border-color:var(--accent)}
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;font-size:14px;z-index:90;white-space:nowrap}
+/* editor */
+.editor{background:#101012;color:#fff;z-index:50}
+.etop{display:flex;justify-content:space-between;align-items:center;padding:44px 14px 8px}
+.ebtn{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.14);display:grid;place-items:center}
+.done{height:44px;padding:0 20px;border-radius:12px;background:var(--accent);font-weight:700;color:#fff}
+.canvas{flex:1;display:grid;place-items:center;padding:6px 14px;min-height:0}
+.cwrap{position:relative;height:100%;aspect-ratio:3/4;max-width:100%;overflow:hidden;border-radius:6px;touch-action:none}
+.cwrap{container-type:size}
+.wm{position:absolute;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.7);white-space:nowrap;pointer-events:none;--u:calc(4cqmin*var(--sc,1))}
+.wi{position:absolute;font-family:sans-serif;font-weight:500;white-space:nowrap;display:flex;align-items:center}
+.wi.b{font-weight:700}
+.wi .lg{width:100%;height:100%;border-radius:calc(var(--u)*.4);background:linear-gradient(135deg,#ffd27a,#e2742b);display:grid;place-items:center;font-size:calc(var(--u)*2);color:#fff}
+.studio{position:absolute;inset:0;background:#f2f2f3;z-index:80;display:flex;flex-direction:column;color:var(--ink)}
+.wstage{position:relative;margin:0 14px;border-radius:22px;background:#3b3b42;aspect-ratio:28/15;container-type:inline-size;--u:calc(100cqw/28);overflow:hidden;touch-action:none;flex:none}
+.wstage .wi{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6);outline:1px solid rgba(255,255,255,.3);cursor:grab;touch-action:none}
+.wstage .wi.sel{outline:2px solid var(--accent)}
+.mini{position:relative;width:100%;height:100%;display:grid;place-items:center;--u:calc(var(--mu)*1cqw);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.tile{container-type:inline-size;background:linear-gradient(135deg,#6c7a89,#2f3640)!important;position:relative}
+.tile .tx{position:absolute;top:5px;right:5px;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--ink);font-size:11px;display:grid;place-items:center}
+.srow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:0 14px}
+.sctl{display:flex;align-items:center;gap:8px;padding:0 14px;font-size:13px;font-weight:700}.sctl input[type=range]{flex:1;accent-color:var(--accent)}
+.studio .chip{background:#fff;color:var(--ink)}.studio .chip.on{background:var(--accent);color:#fff}
+.panel{background:rgba(255,255,255,.07);border-radius:24px 24px 0 0;padding:12px 14px 26px;height:196px;display:flex;flex-direction:column;gap:10px}
+.etabs{display:flex;gap:6px;justify-content:safe center;overflow-x:auto;scrollbar-width:none}.etabs .etab{flex:none}
+.etab{height:34px;padding:0 14px;border-radius:12px;font-weight:600;font-size:13px;color:rgba(255,255,255,.7)}.etab.on{background:#fff;color:#111}
+.tools{display:flex;gap:10px;overflow-x:auto;padding:4px 2px}
+.tool{width:58px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:rgba(255,255,255,.8)}
+.tool i{width:50px;height:50px;border-radius:15px;background:rgba(255,255,255,.14);display:grid;place-items:center}.tool.on i{background:var(--accent)}
+.sl{display:flex;align-items:center;gap:10px;font-size:13px}.sl input{flex:1;accent-color:var(--accent)}.sl b{width:44px;text-align:right;font-weight:600}
+.fchips{display:flex;gap:10px;overflow-x:auto}
+.fth{width:64px;flex:none;font-size:11px;text-align:center}.fth div{width:64px;height:64px;border-radius:14px;margin-bottom:4px;border:2px solid transparent}.fth.on div{border-color:#fff}
+.sheet{position:absolute;inset:100px 0 0;background:#101012;border-radius:28px 28px 0 0;z-index:70;padding:16px;display:flex;flex-direction:column;gap:10px;color:#fff}
+.sheetscrim{position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:65}
+.chip{height:36px;padding:0 14px;border-radius:12px;background:rgba(255,255,255,.14);font-weight:600;font-size:13px;color:#fff;flex:none}.chip.on{background:#fff;color:#111}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{aspect-ratio:1;border-radius:14px;background:rgba(255,255,255,.12);padding:6px;display:grid;place-items:center;border:2px solid transparent;font-size:9px;color:#fff;overflow:hidden}.tile.on{border-color:#fff}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:#fff;min-height:40px}.ctl>span:first-child{flex:1}
+.sw{width:46px;height:28px;border-radius:14px;background:rgba(255,255,255,.25);position:relative;flex:none}.sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s}.sw.on{background:var(--accent)}.sw.on::after{left:21px}
+.sample{border-radius:14px;background:rgba(255,255,255,.1);padding:12px;display:flex;flex-direction:column;gap:2px;font-size:12px}
+.sw12{display:grid;grid-template-columns:repeat(6,1fr);gap:12px 4px;justify-items:center}.sw12 button{width:40px;height:40px;border-radius:50%;padding:0;border:0}.sw12 button.on{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ring)}
+.tp{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;font-weight:600;font-size:15px;border:2px solid transparent}.tp b{font-size:17px}.tp.on{border-color:currentColor}
+.tpl{display:flex;flex-wrap:wrap;gap:8px}.tname{display:flex;align-items:center;gap:10px;height:56px;border-radius:999px;background:var(--chip);padding:0 18px}.tname input{flex:1;border:0;background:none;font:inherit;font-size:20px;font-weight:500;outline:none;min-width:0;user-select:text}
+/* compact pop ups and tags */
+.dlg{border-radius:26px;padding:14px 16px;gap:10px}.dlg h3{font-size:18px}.dh{gap:8px}.dh svg.i{width:22px;height:22px}
+.dx{width:32px;height:32px}.dx svg.i{width:18px!important;height:18px!important}
+.btn{height:42px;font-size:14px;gap:6px}.btn svg.i{width:18px!important;height:18px!important}.dfoot{gap:10px}
+.tname{height:42px;padding:0 14px;gap:8px}.tname input{font-size:15px}.tname>span{font-size:16px!important}
+.sw12{gap:8px 4px}.sw12 button{width:32px;height:32px}.sw12 button.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ring)}
+.tp{padding:4px 9px;gap:3px;font-size:11px!important;border-width:1.5px}.tp b{font-size:12px}.tpl{gap:6px}
+.tg{padding:4px 9px;font-size:11px;gap:3px;border-radius:999px}
+.dlg .dh b{font-size:14px!important}.dlg [data-a=seeall]{font-size:12px!important}
+/* popup theme across the whole app: pills, round icon buttons, large-radius cards */
+.top h1{font-size:28px}.sq{width:42px;height:42px;border-radius:50%;background:var(--chip);color:var(--ink)}
+.sq.glass{background:rgba(0,0,0,.28)!important;color:#fff}
+.pill{height:38px;padding:0 16px;border-radius:999px;font-size:14px}.pill svg.i{width:18px;height:18px}
+.acard{border-radius:26px}.acard .big,.acard .sm>div{border-radius:18px}
+.selbar,.tabs{border-radius:26px}.tabs{left:12px;right:12px;bottom:12px;padding:6px 16px 10px;background:rgba(255,255,255,.96);border:1px solid rgba(0,0,0,.06)}
+.ph .chk{border-radius:50%}.menu{border-radius:22px}.menu button{border-radius:999px}
+.vbar .row{border-radius:26px}.vbar .row button{border-radius:999px;width:44px;height:36px}.vc{border-radius:999px}
+.info{border-radius:26px}.x{width:32px;height:32px;border-radius:50%;background:var(--chip)}.ithumb{width:72px;height:72px;border-radius:20px}
+.play{width:72px;height:72px;border-radius:20px}
+.ebtn{border-radius:50%;width:42px;height:42px}.done{border-radius:999px}.etab{border-radius:999px}.panel{border-radius:26px 26px 0 0}
+.tool i{border-radius:50%;width:46px;height:46px}.chip{border-radius:999px}.tile{border-radius:22px}.sheet{border-radius:26px 26px 0 0}.sample{border-radius:22px}
+.selbar button,.sw{border-radius:999px}.sw{border-radius:14px}
+/* editor in the popup tone: light gray canvas, white cards, orange accents */
+.editor{background:#F2F2F3;color:var(--ink)}
+.ebtn{background:#fff;color:var(--ink);box-shadow:0 1px 6px rgba(0,0,0,.08)}
+.panel{background:#fff;box-shadow:0 -4px 20px rgba(0,0,0,.06)}
+.etab{color:var(--muted)}.etab.on{background:var(--accent);color:#fff}
+.tool{color:var(--ink)}.tool i{background:var(--chip);color:var(--ink)}.tool.on i{background:var(--accent);color:#fff}
+.fth{color:var(--ink)}.fth.on div{border-color:var(--accent)}
+.chip{background:var(--chip);color:var(--ink)}.chip.on{background:var(--accent);color:#fff}
+.sheet{background:#fff;color:var(--ink)}.sheetscrim{background:rgba(0,0,0,.4)}
+.tile{background:var(--chip);color:var(--ink)}.tile.on{border-color:var(--accent)}.sample{background:var(--chip);color:var(--ink)}
+.ctl{color:var(--ink)}.sw{background:#d8d8dc}.sw.on{background:var(--accent)}
+.sheet .inp{background:var(--chip)!important;color:var(--ink)!important}
+.panel [data-a=wmopen]{color:var(--ink)}
+/* white viewer, solid white bars, video editor */
+.stage,.viewer{background:#fff}.stage{touch-action:none}
+.vbar .row{background:rgba(255,255,255,.96);border:1px solid rgba(0,0,0,.06);color:var(--ink)}
+.vbar .row button{filter:none}.vbar .row button.liked{background:var(--accent);color:#fff}
+.vc.glass{background:rgba(255,255,255,.96)!important;border:1px solid rgba(0,0,0,.06);color:var(--ink)}.vc .track{background:rgba(0,0,0,.12)}.vc .track i{background:var(--accent)}
+.sq.glass{background:rgba(255,255,255,.96)!important;color:var(--ink)!important;box-shadow:0 1px 8px rgba(0,0,0,.15)}
+.play{background:rgba(255,255,255,.96);color:var(--ink)}.play svg{fill:var(--ink)}
+.info{background:#fff}.info{touch-action:none}
+.tr{position:relative;height:56px;margin:8px 10px 0}.frames{display:flex;height:100%;border-radius:12px;overflow:hidden}
+.dimL,.dimR{position:absolute;top:0;bottom:0;background:rgba(255,255,255,.75)}.dimL{left:0;border-radius:12px 0 0 12px}.dimR{right:0;border-radius:0 12px 12px 0}
+.rng{position:absolute;top:-3px;bottom:-3px;border:3px solid var(--accent);border-radius:12px}
+.h{position:absolute;top:-3px;bottom:-3px;width:16px;background:var(--accent);cursor:ew-resize;touch-action:none}.h::after{content:"";position:absolute;left:6px;top:18px;bottom:18px;width:3px;border-radius:2px;background:#fff}
+.hs{left:-3px;border-radius:12px 0 0 12px}.he{right:-3px;border-radius:0 12px 12px 0}
+.pos{position:absolute;top:-6px;bottom:-6px;width:3px;margin-left:-1px;background:var(--ink);border-radius:2px;pointer-events:none}
+.trl{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;padding:2px 8px}.trl b{background:var(--chip);padding:5px 12px;border-radius:999px;font-size:12px}
+.cropbox{position:absolute;left:50%;top:50%;height:92%;transform:translate(-50%,-50%);border:2px solid var(--accent);box-shadow:0 0 0 999px rgba(255,255,255,.65);border-radius:6px;pointer-events:none}
+.vtime{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.96);color:var(--ink);font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}
+/* soft shadows and edges so white things stay separate from white or photo backgrounds */
+.sq,.sq.glass,.vbar .row,.vc.glass,.info,.play,.selbar,.tabs,.ebtn,.menu,.vtime,.panel,.sheet{box-shadow:0 6px 18px rgba(0,0,0,.2),0 1px 3px rgba(0,0,0,.22)!important}
+.dlg{box-shadow:0 12px 36px rgba(0,0,0,.28),0 1px 4px rgba(0,0,0,.2)}
+.dx,.btn,.tool i,.chip,.pill,.fth div,.tp{box-shadow:0 1px 4px rgba(0,0,0,.16)}
+.pill.on,.btn.p,.btn.d,.chip.on,.tool.on i,.etab.on{box-shadow:0 3px 8px rgba(226,116,43,.35)}
+.sq,.vbar .row,.vc.glass,.info,.selbar,.tabs{border:1px solid rgba(0,0,0,.08)}
+.ph .dur,.ph .fav{filter:drop-shadow(0 1px 2px rgba(0,0,0,.65))}
+.panel{box-shadow:0 -6px 20px rgba(0,0,0,.12)!important}
+.acard{touch-action:pan-y}.acard.lifting{transition:none}</style>
+
+<div class="hint">Interactive preview of the current app (v3.6). Tap a photo to open it, long-press (hold half a second) to select several, and Pinch the grid (or Ctrl + scroll) to change columns. In Collection, press and hold a card, then drag it onto another to reorder.</div>
+<div class="phone" id="phone"></div>
+
+<script>
+// ---------- icons (same 1.9 outline set as the app) ----------
+const P={
+ back:"M15 5l-7 7 7 7",close:"M6 6l12 12M18 6L6 18",search:"M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",more:"M5 12h.01M12 12h.01M19 12h.01",
+ image:"M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M9 9.5v.01",layers:"M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5",
+ sliders:"M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6",info:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5.5M12 7.8v.01",
+ heart:"M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z",trash:"M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6",
+ share:"M12 15V4M8 8l4-4 4 4M5 13v7h14v-7",tag:"M4 4h8l8 8-8 8-8-8zM8.5 8.5v.01",grid:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+ star:"M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",folder:"M3 6h6l2 2h10v11H3z",check:"M5 12.5l4.5 4.5L19 7",plus:"M12 5v14M5 12h14",
+ play:"M7 4l13 8-13 8z",pause:"M8 5v14M16 5v14",storage:"M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5",
+ full:"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",rotate:"M20 12a8 8 0 1 1-3-6.2M20 4v5h-5",reset:"M4 12a8 8 0 1 1 3 6.2M4 20v-5h5",
+ filters:"M9 8a4 4 0 1 0 0 .01M15 8a4 4 0 1 0 0 .01M12 14a4 4 0 1 0 0 .01",adjust:"M12 3a9 9 0 1 0 0 18V3z",wm:"M4 5h16v14H4zM8 15l3-4 2 3 2-2 3 3",
+ sun:"M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4 12H2M22 12h-2",contrast:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18",sat:"M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z",warm:"M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"
+};
+const ic=(n,s)=>`<svg class="i" viewBox="0 0 24 24"${s?` style="width:${s}px;height:${s}px"`:""}><path d="${P[n]}"/></svg>`;
+
+// ---------- data ----------
+const NAMES=["Farm Life","Sunset Pier","Old Town","Coffee Morning","Mountain Trail","Night Market","Beach Day","Garden Walk","City Lights","Rainy Window","Lake House","Street Food","Temple Gate","Harbor","Market Stall","Rooftop"];
+const now=new Date(2026,5,14,9,24);
+const items=NAMES.map((n,i)=>({id:i,name:n+(i%5==0?".mp4":".jpg"),video:i%5==0,hue:(i*47+20)%360,fav:i==2||i==7,
+  t:new Date(now.getTime()-(i<6?0:i<11?86400000:3*86400000)-i*2400000),dur:i%5==0?[20,48,95,134][i/5|0]||30:0,w:i%5==0?1920:4032,h:i%5==0?1080:3024,mb:i%5==0?12.5+i:3.2+i/4,trash:false}));
+const state={tagColors:{Farm:0,Nature:6},tc:0,tname:"",seeAll:false,tab:"lib",cols:3,sel:new Set(),selMode:false,menu:false,filter:"ALL",tags:{Farm:[0,5],Nature:[0,4,7]},open:null,info:false,chrome:true,playing:false,prog:0};
+const pal=["#2E9B5B","#E8446D","#2F6FE4","#7B4FE0","#E2742B"];
+const tint=(c,a)=>c+Math.round(a*255).toString(16).padStart(2,"0");
+const SW=["#2E9B5B","#F5C542","#F5883A","#F58BB5","#EF4444","#B266F5","#2F80F0","#5AC8FA","#30C9C0","#A3E070","#F5CE98","#A0A0A5"];
+const dark=(h)=>{const n=parseInt(h.slice(1),16);return "#"+[16,8,0].map(s=>Math.round(((n>>s)&255)*.62).toString(16).padStart(2,"0")).join("")};
+const tcol=t=>SW[(state.tagColors[t]??0)%12];
+const pillHtml=(t,on,attr="",sz=15,rm=false)=>{const c=tcol(t);const T=attr?"button":"span";return `<${T} class="tp ${on?"on":""}" ${attr} style="background:${tint(c,.22)};color:${dark(c)};font-size:${sz}px"><b>#</b>${t}${rm?`<svg class="i" viewBox="0 0 24 24" style="width:13px;height:13px;margin-left:2px"><path d="${P.close}"/></svg>`:""}</${T}>`};
+
+const pic=(it,extra="")=>`<div class="pic" style="background:radial-gradient(circle at 70% 25%,hsl(${(it.hue+40)%360} 85% 78%) 0 12%,transparent 13%),linear-gradient(180deg,hsl(${it.hue} 70% 72%),hsl(${(it.hue+30)%360} 60% 48%) 62%,hsl(${(it.hue+60)%360} 45% 28%));${extra}"></div>`;
+const hills=it=>`<div class="pic" style="background:radial-gradient(ellipse 80% 40% at 30% 100%,hsl(${(it.hue+90)%360} 40% 25%) 0 98%,transparent 100%),radial-gradient(ellipse 70% 35% at 85% 100%,hsl(${(it.hue+70)%360} 40% 32%) 0 98%,transparent 100%),radial-gradient(circle at 70% 25%,hsl(${(it.hue+40)%360} 90% 80%) 0 11%,transparent 12%),linear-gradient(180deg,hsl(${it.hue} 70% 74%),hsl(${(it.hue+25)%360} 65% 55%))"></div>`;
+const fmtDur=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+const dateStr=t=>t.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})+"  •  "+t.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+const live=()=>items.filter(i=>!i.trash);
+const tagsOf=it=>Object.keys(state.tags).filter(k=>state.tags[k].includes(it.id));
+
+// ---------- render ----------
+const root=document.getElementById("phone");
+let toastT;function toast(m){const e=document.createElement("div");e.className="toast";e.textContent=m;root.appendChild(e);clearTimeout(toastT);toastT=setTimeout(()=>e.remove(),1700)}
+function render(){
+  const keep=root.querySelector(".scroll")?.scrollTop||0;
+  root.innerHTML=(state.tab=="lib"?library():collection())+tabs()+(state.selMode?selbar():"")+(state.open!=null?viewer():"")+(ed?editor():"")+(ved?videoEditor():"")+(dlg||"");
+  const s=root.querySelector(".scroll");if(s)s.scrollTop=keep;
+  bind();bindV();bindReorder();
+}
+function topbar(t){return `<div class="top"><h1>${t}</h1>${state.tab=="lib"?`<button class="sq press" data-a="search">${ic("search")}</button>`:""}<button class="sq press" data-a="menu">${ic("more")}</button></div>${state.menu?`<div class="menu"><button data-a="refresh">Refresh</button><button data-a="quick">${state.quick?"Quick delete: On":"Turn on quick delete"}</button><button data-a="about">About</button></div>`:""}`}
+function library(){
+  const groups={};live().forEach(it=>{const k=it.t.toDateString();(groups[k]=groups[k]||[]).push(it)});
+  const lab=k=>{const d=Math.round((new Date(2026,5,14)-new Date(k))/864e5);return d<=0?"Today":d==1?"Yesterday":new Date(k).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"})};
+  return `<div class="screen ${state.selMode?"sel-mode":""}">${topbar("Library")}<div class="scroll">${Object.keys(groups).map(k=>`<div class="day">${lab(k)}</div><div class="grid" style="grid-template-columns:repeat(${state.cols},1fr)">${groups[k].map(it=>`<div class="ph ${state.sel.has(it.id)?"sel":""}" data-id="${it.id}">${hills(it)}<div class="chk">${state.sel.has(it.id)?ic("check",14):""}</div>${it.fav?`<span class="fav">${ic("heart",16)}</span>`:""}${it.video?`<span class="dur"><svg viewBox="0 0 24 24"><path d="${P.play}"/></svg>${fmtDur(it.dur)}</span>`:""}</div>`).join("")}</div>`).join("")}</div></div>`;
+}
+function collection(){
+  const f=state.filter;const favs=live().filter(i=>i.fav),tr=items.filter(i=>i.trash);
+  const cards=[];
+  if(f!="TAGS")cards.push({k:"fav",name:"Favorite",list:favs,icon:"heart"});
+  if(f=="ALL")cards.push({k:"del",name:"Delete",list:tr,icon:"trash"});
+  if(f!="FAVORITE")Object.keys(state.tags).forEach(t=>{const l=live().filter(i=>state.tags[t].includes(i.id));if(l.length)cards.push({k:"t"+t,name:t,list:l,icon:"tag"})});
+  state.order=state.order||[];const oi=k=>{const i=state.order.indexOf(k);return i<0?999:i};cards.sort((a,b)=>oi(a.k)-oi(b.k));
+  return `<div class="screen">${topbar("Collection")}<div class="pills">${[["ALL","Collection","grid"],["FAVORITE","Favorite","star"],["TAGS","Tags","tag"]].map(([k,l,i])=>`<button class="pill press ${f==k?"on":""}" data-f="${k}">${ic(i,18)}${l}</button>`).join("")}</div><div class="scroll"><div class="cards">${cards.map(c=>`<button class="acard press" data-card="${c.k}"><div class="big">${c.list[0]?hills(c.list[0]):""}<div class="meta"><span>${c.name}<br><small>${c.list.length} items</small></span>${ic(c.icon,22)}</div></div><div class="sm"><div>${c.list[1]?hills(c.list[1]):""}</div><div>${c.list[2]?hills(c.list[2]):""}</div></div></button>`).join("")}</div></div></div>`;
+}
+function tabs(){return `<div class="tabs"><button class="tab ${state.tab=="lib"?"on":""}" data-tab="lib">${ic("image",26)}Library<span class="ln"></span></button><button class="tab ${state.tab=="col"?"on":""}" data-tab="col">${ic("layers",26)}Collection<span class="ln"></span></button></div>`}
+function selbar(){return `<div class="selbar"><button data-a="cancelsel">${ic("close")}</button><span class="cnt">${state.sel.size} selected</span><button data-a="selfav" style="color:var(--accent)">${ic("heart")}Favorite</button><button data-a="seldel" style="color:var(--danger)">${ic("trash")}Delete</button></div>`}
+
+// ---------- viewer ----------
+function viewer(){
+  const it=items[state.open];const ts=tagsOf(it);
+  const info=state.info?`<div class="info"><div class="handle"></div><div class="irow"><div class="ithumb">${hills(it)}</div><div style="min-width:0;flex:1"><div class="iname">${it.name}</div><div class="idate">${dateStr(it.t)}</div></div><button class="x" data-a="closeinfo">${ic("close",22)}</button></div>
+  <div class="stats">${it.video?`<div>${ic("play")}${fmtDur(it.dur)}</div><hr>`:""}<div>${ic("full")}${it.w} × ${it.h}</div><hr><div>${ic("storage")}${it.mb.toFixed(1)} MB</div></div>
+  <div class="tags">${ts.map(t=>pillHtml(t,false,'data-a="tagdlg"',16)).join("")}<button class="tg" data-a="tagdlg" style="background:rgba(17,17,20,.08)"><b>+</b>${ts.length?"Tag":"Add tag"}</button></div></div>`:
+  `<div class="row">${[["sliders","edit"],["info","info"],["heart","fav"],["trash","del"],["share","share"]].map(([i,a])=>`<button class="press ${a=="fav"&&it.fav?"liked":""}" data-a="v${a}">${ic(i,24)}</button>`).join("")}</div>`;
+  const pl=it.video?`<button class="play press" data-a="vplay" style="${state.playing?"opacity:0":""}"><svg viewBox="0 0 24 24"><path d="${P.play}"/></svg></button>`:"";
+  const vc=it.video&&state.chrome?`<div class="vc glass"><button data-a="vplay">${ic(state.playing?"pause":"play",22)}</button><span class="t">${fmtDur(Math.round(it.dur*state.prog))}</span><div class="track" data-a="seek"><i style="width:${state.prog*100}%"></i></div><span class="t">${fmtDur(it.dur)}</span></div>`:"";
+  return `<div class="screen viewer ${state.chrome?"":"hidden-chrome"}"><div class="stage" data-a="chrome"><div class="photo" id="vph" style="width:100%;height:100%;aspect-ratio:auto">${hills(it)}</div>${pl}</div>
+  <div class="vtop"><button class="sq glass press" style="background:rgba(0,0,0,.28)" data-a="vback">${ic("back")}</button><button class="sq glass press" style="background:rgba(0,0,0,.28)" data-a="tagdlg">${ic("tag")}</button></div>
+  <div class="vbar">${state.info?"":vc}${info}</div></div>`;
+}
+
+// ---------- editor ----------
+const WT=()=>ved||ed;
+let ed=null,dlg="",wmSheet=false,studio=null,userTpls=[];
+const FILT={none:"",vivid:"saturate(1.5) contrast(1.1)",warm:"sepia(.35) saturate(1.2)",cool:"hue-rotate(15deg) saturate(.9) brightness(1.05)",mono:"grayscale(1)",vintage:"sepia(.6) contrast(.9) brightness(1.05)"};
+const DS={SHORT:"6/14/26",MEDIUM:"Jun 14, 2026",LONG:"June 14, 2026",NUMERIC:"2026-06-14"};
+const SZ={text:1.5,date:1.1,time:1.1,loc:1.1};
+const mctx=document.createElement("canvas").getContext("2d");
+const wmStr=(w,k)=>k=="text"?(w.text.trim()||null):k=="date"?DS[w.dstyle]:k=="time"?(w.h24?"09:24":"9:24 AM"):k=="loc"?"Bangkok, Thailand":null;
+const itBox=(w,it)=>{if(it.k=="logo")return[8*it.s,6*it.s];const t=wmStr(w,it.k);if(t==null)return null;mctx.font=(it.k=="text"?"700":"500")+" 100px sans-serif";return[mctx.measureText(t).width*SZ[it.k]*it.s/100,SZ[it.k]*it.s]};
+const newWm=()=>({id:"custom",text:"",dstyle:"MEDIUM",h24:false,op:70,pos:"BL",px:null,py:null,sc:1,horiz:false,align:null,items:[]});
+const sh=w=>w.text.trim()?w:{...w,text:"Type text"};
+const wmBlock=w=>{const bx=w.items.map(it=>({it,b:itBox(w,it)})).filter(o=>o.b);if(!bx.length)return null;const minX=Math.min(...bx.map(o=>o.it.x)),minY=Math.min(...bx.map(o=>o.it.y)),maxX=Math.max(...bx.map(o=>o.it.x+o.b[0])),maxY=Math.max(...bx.map(o=>o.it.y+o.b[1]));return{bx,minX,minY,W:maxX-minX,H:maxY-minY}};
+function arrange(w,items,horiz,align){
+  const sz=items.map(it=>({it,b:itBox(w,it)})).filter(o=>o.b);
+  const ord=["logo","text","date","time","loc"];sz.sort((a,c)=>ord.indexOf(a.it.k)-ord.indexOf(c.it.k));
+  const head=sz.filter(o=>o.it.k=="logo"||o.it.k=="text"),info=sz.filter(o=>o.it.k!="logo"&&o.it.k!="text");
+  const rows=[];if(head.length)rows.push(head);if(horiz){if(info.length)rows.push(info)}else info.forEach(o=>rows.push([o]));
+  const gap=.6,rg=.4,rw=r=>r.reduce((t,o)=>t+o.b[0],0)+gap*(r.length-1),W=Math.max(0,...rows.map(rw));
+  const out=[];let y=0;
+  rows.forEach(r=>{const rh=Math.max(...r.map(o=>o.b[1])),w0=rw(r);let x=align=="RIGHT"?W-w0:align=="CENTER"?(W-w0)/2:0;
+    r.forEach(o=>{out.push({...o.it,x,y:y+(rh-o.b[1])/2});x+=o.b[0]+gap});y+=rh+rg});
+  return out}
+const centered=w=>{const L=wmBlock(w);if(!L)return w.items;const dx=(28-L.W)/2-L.minX,dy=(15-L.H)/2-L.minY;return w.items.map(i=>({...i,x:i.x+dx,y:i.y+dy}))};
+const builtinTpls=()=>[["t1",["date"],0],["t2",["date","time"],0],["t3",["loc"],0],["t4",["date","time","loc"],0],["t5",["date","time","loc"],1]].map(([id,ks,h])=>{const w={...newWm(),id,op:100};w.horiz=!!h;w.align=h?"CENTER":"LEFT";w.items=arrange(w,ks.map(k=>({k,x:0,y:0,s:1})),w.horiz,w.align);return w});
+const wmEl=(w,o,ox,oy,cls,attr)=>{const it=o.it,b=o.b,fs=SZ[it.k]?SZ[it.k]*it.s:0;
+  return `<div class="wi ${it.k=="text"?"b":""} ${cls||""}" ${attr||""} style="left:calc(${it.x-ox}*var(--u));top:calc(${it.y-oy}*var(--u));width:calc(${b[0]}*var(--u));height:calc(${b[1]}*var(--u));font-size:calc(${fs}*var(--u));opacity:${w.op/100}">${it.k=="logo"?`<div class="lg">&#9635;</div>`:wmStr(w,it.k)}</div>`};
+const posStyle=w=>{if(w.px!=null)return`left:${w.px*100}%;top:${w.py*100}%;transform:translate(-50%,-50%)`;const m="calc(1.2*var(--u))";return{TL:`left:${m};top:${m}`,TR:`right:${m};top:${m}`,BL:`left:${m};bottom:${m}`,BR:`right:${m};bottom:${m}`,C:`left:50%;top:50%;transform:translate(-50%,-50%)`}[w.pos]};
+const wmPhoto=w=>{const L=wmBlock(w);if(!L)return"";return `<div class="wm" id="wm" style="--sc:${w.sc};${posStyle(w)};width:calc(${L.W}*var(--u));height:calc(${L.H}*var(--u))">${L.bx.map(o=>wmEl(w,o,L.minX,L.minY)).join("")}</div>`};
+const wmMini=w=>{const L=wmBlock(w);if(!L)return"";return `<div class="mini" style="--mu:${84/Math.max(L.W,8)}"><div style="position:relative;width:calc(${L.W}*var(--u));height:calc(${L.H}*var(--u))">${L.bx.map(o=>wmEl({...w,op:100},o,L.minX,L.minY)).join("")}</div></div>`};
+const stageInner=()=>{const d=sh(studio.w),L=wmBlock(d);return L?L.bx.map(o=>wmEl(d,o,0,0,studio.sel==o.it.k?"sel":"",`data-si="${o.it.k}"`)).join(""):`<div style="position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:13px;opacity:.8">Add something below, then drag it into place</div>`};
+function studioHtml(){const d=studio.w,has=k=>d.items.some(i=>i.k==k),sel=d.items.find(i=>i.k==studio.sel),ok=wmBlock(sh(d))&&d.items.some(i=>i.k!="text"||d.text.trim());
+  const chip=(a,on,l)=>`<button class="chip ${on?"on":""}" ${a}>${l}</button>`;
+  return `<div class="studio"><div class="etop"><button class="ebtn press" data-a="stclose">${ic("close")}</button><b style="font-size:18px;margin-left:12px">Create watermark</b></div>
+  <div style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px;padding-bottom:8px">
+  <div class="wstage" id="stage">${stageInner()}</div>
+  <div class="sctl">Add to watermark</div>
+  <div class="srow">${[["logo","Image"],["text","Text"],["date","Date"],["time","Time"],["loc","Location"]].map(([k,l])=>chip(`data-sadd="${k}"`,has(k),l)).join("")}</div>
+  ${has("text")?`<div class="srow"><input class="inp" id="stxt" placeholder="Type your text" value="${d.text.replace(/"/g,"&quot;")}"></div>`:""}
+  ${sel?`<div class="sctl"><span style="width:56px">Size</span><input type="range" min=".5" max="3" step=".05" value="${sel.s}" data-ssz="1"><b>${Math.round(sel.s*100)}%</b></div>`:(d.items.length?`<div class="sctl" style="font-weight:500;font-size:12px">Drag an item to move it. Tap one to resize it.</div>`:"")}
+  <div class="sctl">Arrange</div>
+  <div class="srow">${chip('data-sarr="S"',d.align&&!d.horiz,"Stacked")}${chip('data-sarr="R"',d.align&&d.horiz,"In a row")}${["LEFT","CENTER","RIGHT"].map(a=>chip(`data-sarr="${a}"`,d.align==a,a[0]+a.slice(1).toLowerCase())).join("")}</div>
+  ${has("date")?`<div class="srow"><span style="font-size:13px;font-weight:700;flex:1">Date format</span>${Object.keys(DS).map(k=>chip(`data-sds="${k}"`,d.dstyle==k,DS[k])).join("")}</div>`:""}
+  ${has("time")?`<div class="sctl"><span style="flex:1">24-hour time</span><button class="sw ${d.h24?"on":""}" data-ssw="1"></button></div>`:""}
+  <div class="sctl"><span style="width:56px">Opacity</span><input type="range" min="10" max="100" value="${d.op}" data-sop="1"><b>${d.op}%</b></div></div>
+  <div style="padding:10px 14px;display:flex;flex-direction:column;gap:8px"><button class="btn p" data-a="stuse" ${ok?"":"disabled"}>Use on this photo only</button><button class="btn" data-a="stsave" ${ok?"":"disabled"}>Save as template and use</button></div></div>`}
+const finalizeSt=w=>{const t=w.text.trim();return{...JSON.parse(JSON.stringify(w)),text:t,id:"custom",items:w.items.filter(i=>i.k!="text"||t)}};
+function editor(){
+  const it=items[state.open],e=ed;const f=`brightness(${1+e.br/100}) contrast(${1+e.ct/100}) saturate(${1+e.sa/100}) ${FILT[e.filter]} `;
+  const w=e.wm,empty=!w||!wmBlock(w);
+  let panel="";
+  if(e.tab=="adjust")panel=[["br","Brightness","sun"],["ct","Contrast","contrast"],["sa","Saturation","sat"]].map(([k,l])=>`<div class="sl"><span style="width:84px">${l}</span><input type="range" min="-50" max="50" value="${e[k]}" data-sl="${k}"><b>${e[k]}</b></div>`).join("");
+  if(e.tab=="filters")panel=`<div class="fchips">${Object.keys(FILT).map(k=>`<button class="fth ${e.filter==k?"on":""}" data-filter="${k}"><div style="background:linear-gradient(135deg,hsl(${it.hue} 70% 70%),hsl(${it.hue+40} 60% 40%));filter:${FILT[k]||"none"}"></div>${k[0].toUpperCase()+k.slice(1)}</button>`).join("")}</div>`;
+  if(e.tab=="rotate")panel=`<div class="tools"><button class="tool" data-a="rot"><i>${ic("rotate",24)}</i>Rotate</button><button class="tool" data-a="flip"><i>${ic("reset",24)}</i>Flip</button></div>`;
+  if(e.tab=="wm")panel=empty?`<button style="margin:auto;display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;font-size:13px" data-a="wmopen">${ic("wm",30)}Tap to add a watermark</button>`:`<div style="text-align:center;font-size:12px;font-weight:500">Drag on the photo to move &middot; pinch (or scroll) to resize</div><div style="display:flex;gap:6px;justify-content:center">${[["TL","&#8598;"],["TR","&#8599;"],["C","&#9679;"],["BL","&#8601;"],["BR","&#8600;"]].map(([k,l])=>`<button class="chip ${w.px==null&&w.pos==k?"on":""}" style="height:30px;padding:0 12px" data-wpos="${k}">${l}</button>`).join("")}<button class="chip" style="height:30px;padding:0 14px" data-a="wmopen">Edit</button></div><div class="sl"><span style="width:64px">Opacity</span><input type="range" min="10" max="100" value="${w.op}" data-op="1"><b>${w.op}%</b></div>`;
+  return `<div class="screen editor"><div class="etop"><button class="ebtn press" data-a="edclose">${ic("close")}</button><button class="done press" data-a="eddone">Done</button></div>
+  <div class="canvas"><div class="cwrap" id="cw" style="transform:rotate(${e.rot*90}deg) scaleX(${e.flip?-1:1});${e.rot%2?"height:auto;width:78%":""}"><div class="fill" style="filter:${f}">${hills(it)}</div>${!empty?wmPhoto(w):""}</div></div>
+  <div class="panel"><div class="etabs">${[["adjust","Adjust"],["filters","Filters"],["rotate","Rotate"],["wm","Watermark"]].map(([k,l])=>`<button class="etab ${e.tab==k?"on":""}" data-etab="${k}">${l}</button>`).join("")}</div>${panel}</div>
+  ${wmSheet?wmSheetHtml():""}${studio?studioHtml():""}</div>`;
+}
+function wmSheetHtml(){
+  const cur=WT().wm,all=[...builtinTpls(),...userTpls];
+  return `<div class="sheetscrim" data-a="wmclose"></div><div class="sheet"><div style="display:flex;align-items:center"><b style="flex:1;font-size:18px">Watermark</b><button class="done" style="height:36px;padding:0 16px" data-a="wmclose">Done</button></div>
+  <div style="display:flex;gap:8px"><button class="chip" data-a="wmcreate">Create new</button>${cur&&wmBlock(cur)?`<button class="chip" data-a="wmedit">Edit current</button><button class="chip" data-a="wmclear">Clear</button>`:""}</div>
+  <div style="font-size:12px;font-weight:500">Templates: tap to use, then drag it on the photo</div>
+  <div class="tiles" style="overflow-y:auto">${all.map(t=>`<button class="tile ${cur&&cur.id==t.id?"on":""}" data-tpl="${t.id}">${wmMini(t)}${t.id[0]=="u"?`<span class="tx" data-tdel="${t.id}">&#10005;</span>`:""}</button>`).join("")}</div></div>`;
+}
+const APP_VERSION="3.6", APP_BUILD=36;
+const aboutDialog=()=>`<div class="scrim"><div class="dlg">${hdr("About","info")}<div style="font-size:22px;font-weight:700">Photo</div><div style="color:var(--accent);font-weight:600;font-size:15px">Version ${APP_VERSION} (build ${APP_BUILD})</div><div style="color:var(--muted);font-size:13px;line-height:1.45">A photo and video gallery with day-by-day library, collections, tags, a photo editor (adjust, filters, rotate, watermark) and a video editor (trim, crop, rotate, filter, adjust).</div><div style="color:var(--muted);font-size:12px">Package: com.example.photo</div><button class="btn p" data-a="dlgno">Close</button></div></div>`;
+const delTagDialog=t=>{const n=state.tags[t].length;return `<div class="scrim"><div class="dlg">${hdr("Delete tag?","trash").replace('data-a="dlgno"','data-a="tagback"')}<div style="color:var(--muted);font-size:13px">#${t} will be removed from ${n} item${n==1?"":"s"}. Your photos are not deleted.</div><div class="dfoot"><button class="btn" data-a="tagback">Cancel</button><button class="btn d" data-deltag="${t}">Delete</button></div></div></div>`};
+const hdr=(t,ico)=>`<div class="dh">${ico?ic(ico,30):""}<h3>${t}</h3><button class="dx" data-a="dlgno">${ic("close",22)}</button></div>`;
+function tagDialog(){
+  const it=items[state.open];const names=Object.keys(state.tags).sort();const shown=state.seeAll?names:names.slice(0,6);
+  const clean=state.tname.trim().replace(/^#/,"").trim();
+  return `<div class="scrim"><div class="dlg" style="max-height:92%;overflow:auto">${hdr("Create Tag","tag")}
+  <div class="tname"><span style="font-size:22px;font-weight:700;color:var(--muted)">#</span><input id="newtag" placeholder="Tag name" value="${state.tname}" maxlength="24">${state.tname?`<button data-a="clrname" style="width:28px;height:28px;border-radius:50%;background:var(--muted);color:#fff;display:grid;place-items:center">${ic("close",16)}</button>`:""}</div>
+  <div class="sw12">${SW.map((c,i)=>`<button data-sw="${i}" class="${state.tc==i?"on":""}" style="background:${c};--ring:${c}"></button>`).join("")}</div>
+  ${clean?`<div style="text-align:center"><span class="tp" style="background:${tint(SW[state.tc],.22)};color:${dark(SW[state.tc])};font-size:18px"><b>#</b>${clean}</span></div>`:""}
+  <hr style="border:0;height:1px;background:rgba(0,0,0,.08);margin:0 0 -2px">
+  ${names.length?`<div class="dh" style="gap:8px"><span style="color:#F5B800">${ic("star",22)}</span><b style="flex:1;font-size:17px">Existing Tags</b><button data-a="manage" style="color:${state.manage?"var(--accent)":"var(--muted)"};font-size:12px;padding:8px;font-weight:${state.manage?600:400}">${state.manage?"Done":"Manage"}</button>${names.length>6?`<button data-a="seeall" style="color:var(--muted);font-size:15px;padding:8px">${state.seeAll?"Show less":"See All"}</button>`:""}</div><div class="tpl">${shown.map(t=>pillHtml(t,state.tags[t].includes(it.id)&&!state.manage,`data-tag="${t}"`,11,state.manage)).join("")}</div>`:`<div style="color:var(--muted)">No tags yet. Type a name above to create one.</div>`}
+  <div class="dfoot"><button class="btn" data-a="dlgno">Cancel</button><button class="btn p" id="addtag" ${clean?"":"disabled"}>${ic("plus",22)}Add Tag</button></div></div></div>`;
+}
+const saveDialog=()=>`<div class="scrim"><div class="dlg">${hdr("Save edited photo")}<div style="color:var(--muted)">Replace the original, or save as a new photo?</div><button class="btn p" data-a="savenew">Save as new photo</button><button class="btn" data-a="saveover">Replace original</button><button class="btn" data-a="keep">Keep editing</button></div></div>`;
+const delDialog=ids=>{const n=ids.length,t=n==1?"this item":`these ${n} items`;return `<div class="scrim"><div class="dlg">${hdr("Delete "+(n==1?"item":n+" items")+"?","trash")}<div style="color:var(--muted);font-size:14px">Do you want to delete ${t}? You can restore it later from the Delete album in Collection.</div>${state.quick?"":`<div style="color:var(--muted);font-size:12px">Tip: turn on &quot;Quick delete&quot; in the &#8943; menu so Android stops asking every time.</div>`}<div class="dfoot"><button class="btn" data-a="dlgno">Cancel</button><button class="btn d" data-a="delyes">Confirm</button></div></div></div>`};
+let pendingDel=[];
+
+// ---------- events ----------
+function bind(){
+  const q=(s,f)=>root.querySelectorAll(s).forEach(f);
+  q("[data-tab]",b=>b.onclick=()=>{const to=b.dataset.tab;if(to==state.tab)return;const dir=to=="col"?1:-1,old=root.querySelector(".screen"),clone=old?old.cloneNode(true):null;
+    state.tab=to;state.menu=false;state.selMode=false;state.sel.clear();render();
+    const ease="cubic-bezier(.2,0,0,1)",nw=root.querySelector(".screen");
+    if(nw)nw.animate([{transform:`translateX(${dir*100}%)`,opacity:.2},{transform:"translateX(0)",opacity:1}],{duration:420,easing:ease});
+    if(clone){clone.style.cssText+=";position:absolute;inset:0;pointer-events:none;z-index:1";root.insertBefore(clone,root.querySelector(".tabs"));
+      clone.animate([{transform:"translateX(0)",opacity:1},{transform:`translateX(${-dir*40}%)`,opacity:0}],{duration:420,easing:ease}).onfinish=()=>clone.remove()}
+    const ic0=root.querySelector(".tab.on svg");if(ic0)ic0.animate([{transform:"scale(.7)"},{transform:"scale(1.25)",offset:.55},{transform:"scale(1)"}],{duration:420,easing:ease});
+    const ln=root.querySelector(".tab.on .ln");if(ln)ln.animate([{transform:"scaleX(0)"},{transform:"scaleX(1)"}],{duration:380,easing:ease})});
+  q("[data-a=menu]",b=>b.onclick=()=>{state.menu=!state.menu;render()});
+  q(".scroll",el=>{if(state.tab!="lib")return;const pts=new Map();let d0=0;
+    const dist=()=>{const a=[...pts.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
+    el.addEventListener("pointerdown",e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size==2)d0=dist()});
+    el.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size==2&&d0){const r=dist()/d0;if(r>1.3&&state.cols>2){state.cols--;d0=dist();render()}else if(r<0.75&&state.cols<5){state.cols++;d0=dist();render()}}});
+    const up=e=>{pts.delete(e.pointerId);if(pts.size<2)d0=0};el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
+    el.addEventListener("wheel",e=>{if(!e.ctrlKey)return;e.preventDefault();if(e.deltaY<0&&state.cols>2){state.cols--;render()}else if(e.deltaY>0&&state.cols<5){state.cols++;render()}},{passive:false})});
+  q("[data-cols]",b=>b.onclick=()=>{state.cols=+b.dataset.cols;state.menu=false;render()});
+  q("[data-a=quick]",b=>b.onclick=()=>{state.quick=!state.quick;state.menu=false;render();toast(state.quick?"Quick delete is on (Android 12+)":"Quick delete is off")});
+  q("[data-a=about]",b=>b.onclick=()=>{state.menu=false;dlg=aboutDialog();render()});
+  q("[data-a=refresh]",b=>b.onclick=()=>{state.menu=false;render();toast("Refreshed")});
+  q("[data-a=search]",b=>b.onclick=()=>toast("Search is in the real app"));
+  q("[data-f]",b=>b.onclick=()=>{state.filter=b.dataset.f;render()});
+  q("[data-card]",b=>b.onclick=()=>{if(performance.now()-lastDrag<400)return;toast(b.querySelector(".meta span").firstChild.textContent+" opens its photos in the app")});
+  q(".ph",el=>{let timer,long=false;const id=+el.dataset.id;
+    const start=()=>{long=false;timer=setTimeout(()=>{long=true;state.selMode=true;state.sel.add(id);render()},500)};
+    const end=()=>{clearTimeout(timer);if(long)return;if(state.selMode){state.sel.has(id)?state.sel.delete(id):state.sel.add(id);if(!state.sel.size)state.selMode=false;render()}else{state.open=id;state.info=false;state.chrome=true;state.playing=false;state.prog=0;render()}};
+    el.onpointerdown=start;el.onpointerup=end;el.onpointerleave=()=>clearTimeout(timer);});
+  q("[data-a=cancelsel]",b=>b.onclick=()=>{state.selMode=false;state.sel.clear();render()});
+  q("[data-a=selfav]",b=>b.onclick=()=>{state.sel.forEach(i=>items[i].fav=true);toast(state.sel.size+" added to Favorite");state.selMode=false;state.sel.clear();render()});
+  q("[data-a=seldel]",b=>b.onclick=()=>{pendingDel=[...state.sel];dlg=delDialog(pendingDel);render()});
+  q("[data-a=delyes]",b=>b.onclick=()=>{pendingDel.forEach(i=>items[i].trash=true);dlg="";state.selMode=false;state.sel.clear();if(state.open!=null&&items[state.open].trash)state.open=null;render();toast("Moved to Delete")});
+  q("[data-a=dlgno]",b=>b.onclick=()=>{dlg="";render()});
+  // viewer
+  q("[data-a=chrome]",b=>{let x0,y0,drag=false,moved=false,dx=0,dy=0;const ph=()=>b.querySelector(".photo");
+    b.onpointerdown=e=>{if(e.target.closest(".play"))return;x0=e.clientX;y0=e.clientY;drag=true;moved=false;dx=dy=0};
+    b.onpointermove=e=>{if(!drag)return;dx=e.clientX-x0;dy=e.clientY-y0;if(Math.abs(dx)>8||Math.abs(dy)>8)moved=true;if(!moved)return;
+      const vert=Math.abs(dy)>Math.abs(dx)*1.5&&dy>0&&!state.info;const el=ph();if(!el)return;el.style.transition="none";
+      if(vert){el.style.transform=`translateY(${dy}px) scale(${1-Math.min(dy,400)/2400})`;}else if(Math.abs(dx)>Math.abs(dy)){el.style.transform=`translateX(${dx}px)`}};
+    b.onpointerup=e=>{if(!drag)return;drag=false;const el=ph();
+      if(moved){const vert=Math.abs(dy)>Math.abs(dx)*1.5&&dy>100&&!state.info,hor=Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy);
+        const ids=live().map(i=>i.id),i=ids.indexOf(state.open);
+        if(vert){state.open=null;render();return}
+        if(hor){const n=ids[i+(dx<0?1:-1)];if(n!==undefined){state.open=n;state.info=false;state.playing=false;state.prog=0;render();return}toast(dx<0?"Last photo":"First photo")}
+        if(el){el.style.transition="transform .3s cubic-bezier(.2,0,0,1)";el.style.transform=""}return}
+      if(e.target.closest(".play"))return;state.chrome=!state.chrome;render()};
+    b.onclick=null;b.onpointercancel=()=>{drag=false;const el=ph();if(el){el.style.transition="transform .3s";el.style.transform=""}}});
+  q("[data-a=vback]",b=>b.onclick=()=>{state.open=null;render()});
+  q("[data-a=vinfo]",b=>b.onclick=()=>{state.info=true;render()});
+  q(".info",el=>{let y0=null,dy=0;el.onpointerdown=e=>{if(e.target.closest("button"))return;y0=e.clientY;dy=0;el.setPointerCapture(e.pointerId)};
+    el.onpointermove=e=>{if(y0==null)return;dy=Math.max(0,e.clientY-y0);el.style.transform=`translateY(${dy}px)`;el.style.transition="none"};
+    el.onpointerup=()=>{if(y0==null)return;y0=null;if(dy>90){state.info=false;render()}else{el.style.transition="transform .3s cubic-bezier(.2,0,0,1)";el.style.transform=""}}});
+  q("[data-a=closeinfo]",b=>b.onclick=()=>{state.info=false;render()});
+  q("[data-a=vfav]",b=>b.onclick=()=>{const it=items[state.open];it.fav=!it.fav;render();toast(it.fav?"Added to Favorite":"Removed from Favorite")});
+  q("[data-a=vdel]",b=>b.onclick=()=>{pendingDel=[state.open];dlg=delDialog(pendingDel);render()});
+  q("[data-a=vshare]",b=>b.onclick=()=>toast("Android share sheet opens here"));
+  q("[data-a=tagdlg]",b=>b.onclick=()=>{state.tname="";state.seeAll=false;state.manage=false;state.tc=Object.keys(state.tags).length%12;dlg=tagDialog();render()});
+  q("[data-a=manage]",b=>b.onclick=()=>{state.manage=!state.manage;dlg=tagDialog();render()});
+  q("[data-a=tagback]",b=>b.onclick=()=>{dlg=tagDialog();render()});
+  q("[data-deltag]",b=>b.onclick=()=>{const t=b.dataset.deltag;delete state.tags[t];delete state.tagColors[t];dlg=tagDialog();render();toast("Tag deleted")});
+  q("[data-tag]",b=>b.onclick=()=>{if(state.manage){dlg=delTagDialog(b.dataset.tag);render();return}const it=items[state.open],a=state.tags[b.dataset.tag],i=a.indexOf(it.id);i<0?a.push(it.id):a.splice(i,1);dlg=tagDialog();render()});
+  q("[data-sw]",b=>b.onclick=()=>{state.tc=+b.dataset.sw;dlg=tagDialog();render()});
+  q("[data-a=seeall]",b=>b.onclick=()=>{state.seeAll=!state.seeAll;dlg=tagDialog();render()});
+  q("[data-a=clrname]",b=>b.onclick=()=>{state.tname="";dlg=tagDialog();render()});
+  const nt=root.querySelector("#newtag"),at=root.querySelector("#addtag");
+  if(nt){nt.oninput=()=>{state.tname=nt.value;const c=nt.value.trim().replace(/^#/,"").trim();at.disabled=!c;const pos=nt.selectionStart;dlg=tagDialog();render();const n2=root.querySelector("#newtag");n2.focus();n2.setSelectionRange(pos,pos)};
+    at.onclick=()=>{const n=state.tname.trim().replace(/^#/,"").trim();if(!n)return;if(!state.tags[n]){state.tags[n]=[];state.tagColors[n]=state.tc}const id=items[state.open].id;if(!state.tags[n].includes(id))state.tags[n].push(id);dlg="";render()}}
+  q("[data-a=vplay]",b=>b.onclick=e=>{e.stopPropagation();state.playing=!state.playing;if(state.playing)tick();render()});
+  q("[data-a=seek]",b=>b.onclick=e=>{const r=b.getBoundingClientRect();state.prog=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));render()});
+  q("[data-a=vedit]",b=>b.onclick=()=>{if(items[state.open].video){ved={wm:null,tab:"trim",s:0,e:1,pos:0,playing:false,br:0,ct:0,sa:0,filter:"none",rot:0,flip:false,crop:"free"};render();return}ed={tab:"adjust",br:0,ct:0,sa:0,filter:"none",rot:0,flip:false,wm:null};render()});
+  // editor
+  q("[data-a=edclose]",b=>b.onclick=()=>{ed=null;wmSheet=false;studio=null;render()});
+  q("[data-a=eddone]",b=>b.onclick=()=>{dlg=saveDialog();render()});
+  q("[data-a=keep]",b=>b.onclick=()=>{dlg="";render()});
+  q("[data-a=savenew],[data-a=saveover]",b=>b.onclick=()=>{ed=null;wmSheet=false;studio=null;dlg="";render();toast(b.dataset.a=="savenew"?"Saved as a new photo":"Original replaced")});
+  q("[data-etab]",b=>b.onclick=()=>{ed.tab=b.dataset.etab;render()});
+  q("[data-sl]",s=>s.oninput=()=>{ed[s.dataset.sl]=+s.value;const it=items[state.open];root.querySelector("#cw .fill").style.filter=`brightness(${1+ed.br/100}) contrast(${1+ed.ct/100}) saturate(${1+ed.sa/100}) ${FILT[ed.filter]}`;s.nextElementSibling.textContent=s.value});
+  q("[data-filter]",b=>b.onclick=()=>{ed.filter=b.dataset.filter;render()});
+  q("[data-a=rot]",b=>b.onclick=()=>{ed.rot=(ed.rot+1)%4;render()});
+  q("[data-a=flip]",b=>b.onclick=()=>{ed.flip=!ed.flip;render()});
+  q("[data-a=wmopen]",b=>b.onclick=()=>{wmSheet=true;render()});
+  q("[data-a=wmclose]",b=>b.onclick=()=>{wmSheet=false;render()});
+  q("[data-a=wmclear]",b=>b.onclick=()=>{WT().wm=null;wmSheet=false;render()});
+  q("[data-a=wmcreate]",b=>b.onclick=()=>{studio={w:newWm(),sel:null};render()});
+  q("[data-a=wmedit]",b=>b.onclick=()=>{const w=JSON.parse(JSON.stringify(WT().wm));studio={w,sel:null};render()});
+  q("[data-tdel]",b=>b.onclick=e=>{e.stopPropagation();userTpls=userTpls.filter(t=>t.id!=b.dataset.tdel);render()});
+  q("[data-tpl]",b=>b.onclick=()=>{const t=[...builtinTpls(),...userTpls].find(x=>x.id==b.dataset.tpl),c=WT().wm,n=JSON.parse(JSON.stringify(t));WT().wm=c&&wmBlock(c)&&c.px!=null?{...n,px:c.px,py:c.py,sc:c.sc,pos:c.pos}:n;wmSheet=false;render()});
+  q("[data-wpos]",b=>b.onclick=()=>{WT().wm.pos=b.dataset.wpos;WT().wm.px=WT().wm.py=null;render()});
+  q("[data-op]",s=>s.oninput=()=>{WT().wm.op=+s.value;root.querySelectorAll("#wm .wi").forEach(x=>x.style.opacity=s.value/100);const b=s.parentElement.querySelector("b");if(b)b.textContent=s.value+"%"});
+  // ลากบนรูปเพื่อย้าย ล้อเมาส์/ถ่างนิ้วเพื่อย่อขยาย ไม่ออกนอกกรอบ
+  const cw=root.querySelector("#cw"),wm=root.querySelector("#wm");
+  if(cw&&wm&&WT().tab=="wm"&&!wmSheet&&!studio){
+    let st=null;const geo=()=>{const r=cw.getBoundingClientRect(),m=wm.getBoundingClientRect();return{r,cx:m.left+m.width/2-r.left,cy:m.top+m.height/2-r.top,bw:m.width,bh:m.height}};
+    const put=(g,cx,cy)=>{cx=g.bw>=g.r.width?g.r.width/2:Math.min(g.r.width-g.bw/2,Math.max(g.bw/2,cx));cy=g.bh>=g.r.height?g.r.height/2:Math.min(g.r.height-g.bh/2,Math.max(g.bh/2,cy));Object.assign(wm.style,{left:cx+"px",top:cy+"px",right:"auto",bottom:"auto",transform:"translate(-50%,-50%)"});WT().wm.px=cx/g.r.width;WT().wm.py=cy/g.r.height};
+    cw.onpointerdown=e=>{st={x:e.clientX,y:e.clientY,...geo()};cw.setPointerCapture(e.pointerId)};
+    cw.onpointermove=e=>{if(!st)return;put(st,st.cx+e.clientX-st.x,st.cy+e.clientY-st.y)};
+    cw.onpointerup=()=>{if(st){st=null;render()}};
+    cw.onwheel=e=>{e.preventDefault();const g=geo(),k0=WT().wm.sc,b0=g.bw/k0,h0=g.bh/k0,k=Math.max(.2,Math.min(4,g.r.width/b0,g.r.height/h0,k0*Math.exp(-e.deltaY*.002)));WT().wm.sc=k;wm.style.setProperty("--sc",k);const g2={...g,bw:b0*k,bh:h0*k};put(g2,g.cx,g.cy)};
+  }
+  // ---------- หน้าสร้างลายน้ำ ----------
+  if(studio){
+    const d=studio.w,stage=root.querySelector("#stage");
+    const fix=it=>{const b=itBox(sh(d),it);if(b){it.x=Math.min(Math.max(0,it.x),Math.max(0,28-b[0]));it.y=Math.min(Math.max(0,it.y),Math.max(0,15-b[1]))}};
+    const bindStage=()=>{stage.querySelectorAll("[data-si]").forEach(el=>{const it=d.items.find(i=>i.k==el.dataset.si);let st=null;
+      el.onpointerdown=e=>{e.stopPropagation();studio.sel=it.k;st={x:e.clientX,y:e.clientY,ix:it.x,iy:it.y};el.setPointerCapture(e.pointerId)};
+      el.onpointermove=e=>{if(!st)return;const u=stage.getBoundingClientRect().width/28;it.x=st.ix+(e.clientX-st.x)/u;it.y=st.iy+(e.clientY-st.y)/u;fix(it);el.style.left=`calc(${it.x}*var(--u))`;el.style.top=`calc(${it.y}*var(--u))`};
+      el.onpointerup=()=>{if(st){st=null;render()}}})};
+    bindStage();
+    stage.onpointerdown=e=>{if(e.target===stage){studio.sel=null;render()}};
+    q("[data-a=stclose]",b=>b.onclick=()=>{studio=null;render()});
+    q("[data-a=stuse]",b=>b.onclick=()=>{WT().wm=finalizeSt(d);studio=null;wmSheet=false;render()});
+    q("[data-a=stsave]",b=>b.onclick=()=>{const f=finalizeSt(d);userTpls.push({...JSON.parse(JSON.stringify(f)),id:"u"+Date.now(),px:null,py:null,sc:1,pos:"BL"});WT().wm=f;studio=null;wmSheet=false;render()});
+    q("[data-sadd]",b=>b.onclick=()=>{const k=b.dataset.sadd;if(d.items.some(i=>i.k==k)){d.items=d.items.filter(i=>i.k!=k);if(studio.sel==k)studio.sel=null}else{const L=wmBlock(sh(d)),it={k,x:L?L.minX:6,y:L?L.minY+L.H+.6:5,s:1};fix(it);d.items.push(it);studio.sel=k}render()});
+    const tx=root.querySelector("#stxt");if(tx)tx.oninput=()=>{d.text=tx.value;stage.innerHTML=stageInner();bindStage()};
+    q("[data-ssz]",s=>s.oninput=()=>{const it=d.items.find(i=>i.k==studio.sel);if(!it)return;it.s=+s.value;fix(it);stage.innerHTML=stageInner();bindStage();s.parentElement.querySelector("b").textContent=Math.round(it.s*100)+"%"});
+    q("[data-sarr]",b=>b.onclick=()=>{const v=b.dataset.sarr;if(v=="S"){d.horiz=false;d.align=d.align||"CENTER"}else if(v=="R"){d.horiz=true;d.align=d.align||"CENTER"}else{d.align=v}const S=sh(d);S.items=arrange(S,d.items,d.horiz,d.align);d.items=centered(S);render()});
+    q("[data-sds]",b=>b.onclick=()=>{d.dstyle=b.dataset.sds;render()});
+    q("[data-ssw]",b=>b.onclick=()=>{d.h24=!d.h24;render()});
+    q("[data-sop]",s=>s.oninput=()=>{d.op=+s.value;stage.querySelectorAll(".wi").forEach(x=>x.style.opacity=d.op/100);s.parentElement.querySelector("b").textContent=d.op+"%"});
+  }
+}
+let tm;function tick(){clearInterval(tm);tm=setInterval(()=>{if(!state.playing||state.open==null){clearInterval(tm);return}const it=items[state.open];state.prog+=.5/it.dur;if(state.prog>=1){state.prog=1;state.playing=false;clearInterval(tm);render();return}const t=root.querySelector(".track i");if(t)t.style.width=state.prog*100+"%";const ts=root.querySelectorAll(".vc .t")[0];if(ts)ts.textContent=fmtDur(Math.round(it.dur*state.prog))},500)}
+// ---------- video editor (trim, crop, rotate, filter, adjust) ----------
+let ved=null,vtm=null,lastDrag=-1e9;
+// drag cards to reorder: long-press, drag over another card, the others shift out of the way
+function bindReorder(){
+  if(state.tab!="col")return;
+  root.querySelectorAll(".acard").forEach(el=>{
+    let timer,sx,sy,active=false,key=el.dataset.card;
+    el.onpointerdown=e=>{sx=e.clientX;sy=e.clientY;timer=setTimeout(()=>start(e),380)};
+    el.onpointermove=e=>{if(!active&&timer&&Math.hypot(e.clientX-sx,e.clientY-sy)>10){clearTimeout(timer);timer=null}};
+    el.onpointerup=()=>{clearTimeout(timer);timer=null};
+    function start(e0){
+      timer=null;active=true;const r0=el.getBoundingClientRect();const grab={x:e0.clientX-r0.left,y:e0.clientY-r0.top};
+      let px=e0.clientX,py=e0.clientY;
+      const cur=()=>root.querySelector(`.acard[data-card="${key}"]`);
+      const place=(c,instant)=>{const r=c.getBoundingClientRect(),nat={left:r.left-(+c.dataset.tx||0),top:r.top-(+c.dataset.ty||0)};const tx=px-grab.x-nat.left,ty=py-grab.y-nat.top;c.dataset.tx=tx;c.dataset.ty=ty;c.style.transition="none";c.style.transform=`translate(${tx}px,${ty}px) scale(1.04)`;c.style.zIndex=5;c.style.boxShadow="0 14px 34px rgba(0,0,0,.3)"};
+      const c0=cur();c0.classList.add("lifting");place(c0);
+      const move=ev=>{px=ev.clientX;py=ev.clientY;const c=cur();place(c);
+        const r=c.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+        const target=[...root.querySelectorAll(".acard")].find(o=>o!==c&&(()=>{const q=o.getBoundingClientRect();return cx>=q.left&&cx<=q.right&&cy>=q.top&&cy<=q.bottom})());
+        if(!target)return;
+        const keys=[...root.querySelectorAll(".acard")].map(o=>o.dataset.card);
+        const from=keys.indexOf(key),to=keys.indexOf(target.dataset.card);keys.splice(to,0,keys.splice(from,1)[0]);state.order=keys;
+        const first={};root.querySelectorAll(".acard").forEach(o=>first[o.dataset.card]=o.getBoundingClientRect());
+        const sc=root.querySelector(".scroll").scrollTop;render();root.querySelector(".scroll").scrollTop=sc;
+        root.querySelectorAll(".acard").forEach(o=>{const k=o.dataset.card;if(k==key){place(o);o.classList.add("lifting");return}
+          const l=o.getBoundingClientRect(),dx=first[k].left-l.left,dy=first[k].top-l.top;if(!dx&&!dy)return;
+          o.style.transition="none";o.style.transform=`translate(${dx}px,${dy}px)`;o.getBoundingClientRect();o.style.transition="transform .3s cubic-bezier(.2,0,0,1)";o.style.transform=""})};
+      const end=()=>{window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",end);window.removeEventListener("touchmove",block);
+        active=false;lastDrag=performance.now();const c=cur();if(c){c.style.transition="transform .25s cubic-bezier(.2,0,0,1)";c.style.transform="";c.style.boxShadow="";c.dataset.tx=0;c.dataset.ty=0;setTimeout(()=>{c.style.zIndex=""},260)}toast("Order saved")};
+      const block=ev=>ev.preventDefault();
+      window.addEventListener("pointermove",move);window.addEventListener("pointerup",end);window.addEventListener("touchmove",block,{passive:false});
+    }
+  })
+}
+const CROPS={free:null,"1:1":1,"4:3":4/3,"16:9":16/9,"9:16":9/16};
+function videoEditor(){
+  const it=items[state.open],v=ved,dur=it.dur,sT=Math.round(v.s*dur),eT=Math.round(v.e*dur);
+  const f=`brightness(${1+v.br/100}) contrast(${1+v.ct/100}) saturate(${1+v.sa/100}) ${FILT[v.filter]}`;
+  const frames=Array.from({length:8},(_,i)=>`<div style="flex:1;position:relative;overflow:hidden">${hills({hue:(it.hue+i*14)%360})}</div>`).join("");
+  let panel="";
+  if(v.tab=="trim")panel=`<div class="tr" id="tr"><div class="frames">${frames}</div><div class="dimL" id="dl" style="width:${v.s*100}%"></div><div class="dimR" id="dr" style="width:${(1-v.e)*100}%"></div><div class="rng" id="rg" style="left:${v.s*100}%;right:${(1-v.e)*100}%"><i class="h hs" data-h="s"></i><i class="h he" data-h="e"></i></div><div class="pos" id="ps" style="left:${v.pos*100}%"></div></div><div class="trl"><span id="ts">${fmtDur(sT)}</span><b id="tl">Trimmed ${fmtDur(eT-sT)}</b><span id="te">${fmtDur(eT)}</span></div>`;
+  if(v.tab=="crop")panel=`<div class="tools">${Object.keys(CROPS).map(k=>`<button class="chip ${v.crop==k?"on":""}" data-vcrop="${k}">${k=="free"?"Free":k}</button>`).join("")}</div><div style="text-align:center;font-size:12px;color:var(--muted)">Choose a shape to crop the video frame</div>`;
+  if(v.tab=="rotate")panel=`<div class="tools" style="justify-content:center"><button class="tool" data-vrot="l"><i>${ic("rotate",22)}</i>Left</button><button class="tool" data-vrot="r"><i>${ic("rotate",22)}</i>Right</button><button class="tool" data-vrot="f"><i>${ic("reset",22)}</i>Flip</button></div>`;
+  if(v.tab=="filter")panel=`<div class="fchips">${Object.keys(FILT).map(k=>`<button class="fth ${v.filter==k?"on":""}" data-vfilter="${k}"><div style="background:linear-gradient(135deg,hsl(${it.hue} 70% 70%),hsl(${it.hue+40} 60% 40%));filter:${FILT[k]||"none"}"></div>${k[0].toUpperCase()+k.slice(1)}</button>`).join("")}</div>`;
+  if(v.tab=="adjust")panel=[["br","Brightness"],["ct","Contrast"],["sa","Saturation"]].map(([k,l])=>`<div class="sl"><span style="width:84px">${l}</span><input type="range" min="-50" max="50" value="${v[k]}" data-vsl="${k}"><b>${v[k]}</b></div>`).join("");
+  const w=v.wm,empty=!w||!wmBlock(w);
+  if(v.tab=="wm")panel=empty?`<button style="margin:auto;display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;font-size:13px" data-a="wmopen">${ic("wm",30)}Tap to add a watermark</button>`:`<div style="text-align:center;font-size:12px;font-weight:500">Drag on the photo to move &middot; pinch (or scroll) to resize</div><div style="display:flex;gap:6px;justify-content:center">${[["TL","&#8598;"],["TR","&#8599;"],["C","&#9679;"],["BL","&#8601;"],["BR","&#8600;"]].map(([k,l])=>`<button class="chip ${w.px==null&&w.pos==k?"on":""}" style="height:30px;padding:0 12px" data-wpos="${k}">${l}</button>`).join("")}<button class="chip" style="height:30px;padding:0 14px" data-a="wmopen">Edit</button></div><div class="sl"><span style="width:64px">Opacity</span><input type="range" min="10" max="100" value="${w.op}" data-op="1"><b>${w.op}%</b></div>`;
+  const ratio=CROPS[v.crop];
+  return `<div class="screen editor"><div class="etop"><button class="ebtn press" data-a="vedclose">${ic("close")}</button><b style="font-size:16px">Edit video</b><button class="done press" data-a="vedsave">Save</button></div>
+  <div class="canvas"><div class="cwrap" id="cw" style="aspect-ratio:16/9;height:auto;width:100%;transform:rotate(${v.rot*90}deg) scaleX(${v.flip?-1:1})"><div class="fill" style="filter:${f}">${hills(it)}</div>${v.tab=="crop"&&ratio?`<div class="cropbox" style="aspect-ratio:${ratio}"></div>`:""}${!empty?wmPhoto(w):""}<button class="play press" data-a="vedplay" style="width:56px;height:56px;border-radius:50%;${v.playing||v.tab=="wm"?"opacity:0;pointer-events:none":""}"><svg viewBox="0 0 24 24" style="width:26px;height:26px"><path d="${P.play}"/></svg></button><span class="vtime" id="vt">${fmtDur(Math.round(v.pos*dur))} / ${fmtDur(dur)}</span></div></div>
+  <div class="panel" style="height:auto;min-height:196px"><div class="etabs">${[["trim","Trim"],["crop","Crop"],["rotate","Rotate"],["filter","Filter"],["adjust","Adjust"],["wm","Watermark"]].map(([k,l])=>`<button class="etab ${v.tab==k?"on":""}" data-vtab="${k}">${l}</button>`).join("")}</div>${panel}</div>${wmSheet?wmSheetHtml():""}${studio?studioHtml():""}</div>`;
+}
+function vRefresh(){const v=ved,d=items[state.open].dur,g=id=>document.getElementById(id);
+  g("dl").style.width=v.s*100+"%";g("dr").style.width=(1-v.e)*100+"%";g("rg").style.left=v.s*100+"%";g("rg").style.right=(1-v.e)*100+"%";
+  g("ts").textContent=fmtDur(Math.round(v.s*d));g("te").textContent=fmtDur(Math.round(v.e*d));g("tl").textContent="Trimmed "+fmtDur(Math.round(v.e*d)-Math.round(v.s*d));g("ps").style.left=v.pos*100+"%"}
+function bindV(){
+  if(!ved)return;const q=(s,f)=>root.querySelectorAll(s).forEach(f);
+  q("[data-a=vedclose]",b=>b.onclick=()=>{clearInterval(vtm);ved=null;wmSheet=false;studio=null;render()});
+  q("[data-a=vedsave]",b=>b.onclick=()=>{clearInterval(vtm);const d=items[state.open].dur;const m=`Saved ${fmtDur(Math.round(ved.e*d)-Math.round(ved.s*d))} clip`;ved=null;render();toast(m)});
+  q("[data-vtab]",b=>b.onclick=()=>{ved.tab=b.dataset.vtab;if(ved.tab=="wm")wmSheet=true;render()});
+  q("[data-vcrop]",b=>b.onclick=()=>{ved.crop=b.dataset.vcrop;render()});
+  q("[data-vrot]",b=>b.onclick=()=>{const k=b.dataset.vrot;if(k=="f")ved.flip=!ved.flip;else ved.rot=(ved.rot+(k=="r"?1:3))%4;render()});
+  q("[data-vfilter]",b=>b.onclick=()=>{ved.filter=b.dataset.vfilter;render()});
+  q("[data-vsl]",s=>s.oninput=()=>{ved[s.dataset.vsl]=+s.value;root.querySelector(".cwrap .fill").style.filter=`brightness(${1+ved.br/100}) contrast(${1+ved.ct/100}) saturate(${1+ved.sa/100}) ${FILT[ved.filter]}`;s.nextElementSibling.textContent=s.value});
+  q("[data-a=vedplay]",b=>b.onclick=()=>{ved.playing=!ved.playing;clearInterval(vtm);if(ved.playing){if(ved.pos<ved.s||ved.pos>=ved.e)ved.pos=ved.s;const d=items[state.open].dur;vtm=setInterval(()=>{ved.pos+=0.1/d;if(ved.pos>=ved.e){ved.pos=ved.e;ved.playing=false;clearInterval(vtm);render();return}const t=document.getElementById("vt"),p=document.getElementById("ps");if(t)t.textContent=fmtDur(Math.round(ved.pos*d))+" / "+fmtDur(d);if(p)p.style.left=ved.pos*100+"%"},100)}render()});
+  q("[data-h]",h=>{h.onpointerdown=e=>{e.preventDefault();h.setPointerCapture(e.pointerId);const k=h.dataset.h;
+    h.onpointermove=ev=>{const r=document.getElementById("tr").getBoundingClientRect();let x=Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width));if(k=="s")ved.s=Math.min(x,ved.e-.08);else ved.e=Math.max(x,ved.s+.08);ved.pos=Math.min(Math.max(ved.pos,ved.s),ved.e);vRefresh()};
+    h.onpointerup=()=>{h.onpointermove=null;h.onpointerup=null}}});
+}
+
+render();
+</script>
