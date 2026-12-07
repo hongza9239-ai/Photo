@@ -1,0 +1,48 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build debug APK
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --console=plain 2>&1 | tee build.log
+
+      # ถ้า build ล้ม จะสรุปบรรทัด error ของโค้ดไว้ที่หน้าสรุปของรอบนั้นและท้าย log ให้คัดลอกส่งได้ง่าย
+      - name: Show compile errors
+        if: failure()
+        run: |
+          {
+            echo '## Compile errors'
+            echo '```'
+            grep -E '^e: |error:|Unresolved reference|What went wrong' -A2 build.log | head -80 || true
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: photo-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
