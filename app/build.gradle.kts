@@ -12,16 +12,33 @@ android {
         applicationId = "com.example.photo"
         minSdk = 26
         targetSdk = 35
-        versionCode = 36
-        versionName = "3.6"
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 101
+        versionName = System.getenv("VERSION_NAME") ?: "1.0.1"
     }
-    // ใช้กุญแจเซ็นตัวเดิมทุกครั้งที่ build เพื่อให้ติดตั้งทับเวอร์ชันเก่าได้ (ข้อมูลในแอปไม่หาย)
+    // Debug builds use the fixed debug key so they install over each other.
+    // Release builds use the real key from environment variables (GitHub secrets in CI,
+    // or exported in your shell locally). Without them, release falls back to the debug key.
+    val releaseStore = System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
     signingConfigs {
         getByName("debug") {
             storeFile = file("debug.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+        }
+        if (releaseStore != null) {
+            create("release") {
+                storeFile = file(releaseStore)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     buildFeatures { compose = true }

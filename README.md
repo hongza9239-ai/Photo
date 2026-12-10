@@ -54,3 +54,18 @@ Push ขึ้น GitHub แล้ว workflow `.github/workflows/android.yml` �
 ## Updating without losing data
 
 Builds are signed with the fixed key in `app/debug.keystore`, and the package name stays `com.example.photo`. Install a newer APK directly over the old one (versionCode must go up each time) and tags, filters and watermark templates are kept. If the installed app came from an older build signed with a different key, uninstall it once; later updates then install over it.
+
+## Release
+- Push to main: builds `Photo.apk` (kept in Actions -> run -> Artifacts). Signed with the real key if the secrets exist, otherwise with the old debug key.
+- Create a Release with tag `v1.0.2` (or push the tag): builds, signs with the real key and attaches `Photo.apk` to the Release.
+- Version comes from the tag (`v1.0.2` -> 1.0.2); versionCode = 100 + run number, so no file needs editing.
+- Secrets (Settings -> Secrets and variables -> Actions): `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+- Never commit the .jks and keep a backup: losing it means users can't update over the old install.
+
+## Tag backup (v1.0.1)
+⋯ menu → **Export tags** saves `photo-tags.json` (each tag with its photos: file name, date, album, size).
+**Import tags** merges a file back in (matches by photo key, then by file name + size). Nothing is removed on import.
+
+## Update by uploading a zip
+Upload the project `.zip` to the repo root (Add file -> Upload files, commit to main). The workflow `Apply update zip`
+unpacks it over the repo (deleting removed files), removes the zip and starts the build. `.github/` files are not changed by it.

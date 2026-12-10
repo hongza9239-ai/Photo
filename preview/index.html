@@ -194,7 +194,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .panel{box-shadow:0 -6px 20px rgba(0,0,0,.12)!important}
 .acard{touch-action:pan-y}.acard.lifting{transition:none}</style>
 
-<div class="hint">Interactive preview of the current app (v3.6). Tap a photo to open it, long-press (hold half a second) to select several, and Pinch the grid (or Ctrl + scroll) to change columns. In Collection, press and hold a card, then drag it onto another to reorder.</div>
+<div class="hint">Interactive preview of the current app (v1.0.1). Tap a photo to open it, long-press (hold half a second) to select several, and Pinch the grid (or Ctrl + scroll) to change columns. In Collection, press and hold a card, then drag it onto another to reorder.</div>
 <div class="phone" id="phone"></div>
 
 <script>
@@ -242,7 +242,7 @@ function render(){
   const s=root.querySelector(".scroll");if(s)s.scrollTop=keep;
   bind();bindV();bindReorder();
 }
-function topbar(t){return `<div class="top"><h1>${t}</h1>${state.tab=="lib"?`<button class="sq press" data-a="search">${ic("search")}</button>`:""}<button class="sq press" data-a="menu">${ic("more")}</button></div>${state.menu?`<div class="menu"><button data-a="refresh">Refresh</button><button data-a="quick">${state.quick?"Quick delete: On":"Turn on quick delete"}</button><button data-a="about">About</button></div>`:""}`}
+function topbar(t){return `<div class="top"><h1>${t}</h1>${state.tab=="lib"?`<button class="sq press" data-a="search">${ic("search")}</button>`:""}<button class="sq press" data-a="menu">${ic("more")}</button></div>${state.menu?`<div class="menu"><button data-a="refresh">Refresh</button><button data-a="quick">${state.quick?"Quick delete: On":"Turn on quick delete"}</button><button data-a="expt">Export tags</button><button data-a="impt">Import tags</button><button data-a="about">About</button></div>`:""}`}
 function library(){
   const groups={};live().forEach(it=>{const k=it.t.toDateString();(groups[k]=groups[k]||[]).push(it)});
   const lab=k=>{const d=Math.round((new Date(2026,5,14)-new Date(k))/864e5);return d<=0?"Today":d==1?"Yesterday":new Date(k).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"})};
@@ -340,7 +340,7 @@ function wmSheetHtml(){
   <div style="font-size:12px;font-weight:500">Templates: tap to use, then drag it on the photo</div>
   <div class="tiles" style="overflow-y:auto">${all.map(t=>`<button class="tile ${cur&&cur.id==t.id?"on":""}" data-tpl="${t.id}">${wmMini(t)}${t.id[0]=="u"?`<span class="tx" data-tdel="${t.id}">&#10005;</span>`:""}</button>`).join("")}</div></div>`;
 }
-const APP_VERSION="3.6", APP_BUILD=36;
+const APP_VERSION="1.0.1", APP_BUILD=101;
 const aboutDialog=()=>`<div class="scrim"><div class="dlg">${hdr("About","info")}<div style="font-size:22px;font-weight:700">Photo</div><div style="color:var(--accent);font-weight:600;font-size:15px">Version ${APP_VERSION} (build ${APP_BUILD})</div><div style="color:var(--muted);font-size:13px;line-height:1.45">A photo and video gallery with day-by-day library, collections, tags, a photo editor (adjust, filters, rotate, watermark) and a video editor (trim, crop, rotate, filter, adjust).</div><div style="color:var(--muted);font-size:12px">Package: com.example.photo</div><button class="btn p" data-a="dlgno">Close</button></div></div>`;
 const delTagDialog=t=>{const n=state.tags[t].length;return `<div class="scrim"><div class="dlg">${hdr("Delete tag?","trash").replace('data-a="dlgno"','data-a="tagback"')}<div style="color:var(--muted);font-size:13px">#${t} will be removed from ${n} item${n==1?"":"s"}. Your photos are not deleted.</div><div class="dfoot"><button class="btn" data-a="tagback">Cancel</button><button class="btn d" data-deltag="${t}">Delete</button></div></div></div>`};
 const hdr=(t,ico)=>`<div class="dh">${ico?ic(ico,30):""}<h3>${t}</h3><button class="dx" data-a="dlgno">${ic("close",22)}</button></div>`;
@@ -378,6 +378,8 @@ function bind(){
     const up=e=>{pts.delete(e.pointerId);if(pts.size<2)d0=0};el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
     el.addEventListener("wheel",e=>{if(!e.ctrlKey)return;e.preventDefault();if(e.deltaY<0&&state.cols>2){state.cols--;render()}else if(e.deltaY>0&&state.cols<5){state.cols++;render()}},{passive:false})});
   q("[data-cols]",b=>b.onclick=()=>{state.cols=+b.dataset.cols;state.menu=false;render()});
+  q("[data-a=expt]",b=>b.onclick=()=>{state.menu=false;render();toast("Tags exported to photo-tags.json")});
+  q("[data-a=impt]",b=>b.onclick=()=>{state.menu=false;render();toast("Imported tags from file")});
   q("[data-a=quick]",b=>b.onclick=()=>{state.quick=!state.quick;state.menu=false;render();toast(state.quick?"Quick delete is on (Android 12+)":"Quick delete is off")});
   q("[data-a=about]",b=>b.onclick=()=>{state.menu=false;dlg=aboutDialog();render()});
   q("[data-a=refresh]",b=>b.onclick=()=>{state.menu=false;render();toast("Refreshed")});

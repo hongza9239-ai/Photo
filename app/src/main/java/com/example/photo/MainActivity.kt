@@ -105,6 +105,7 @@ class MainActivity : ComponentActivity() {
                         tags = tags,
                         onSetTag = viewModel::setTag,
                         onDeleteTag = viewModel::deleteTag,
+                        onImportTags = viewModel::importTags,
                     )
                 }
             }

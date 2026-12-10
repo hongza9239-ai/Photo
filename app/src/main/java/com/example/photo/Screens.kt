@@ -16,7 +16,10 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.filled.Check
@@ -113,6 +116,7 @@ fun PhotoApp(
     tags: Map<String, Set<String>> = emptyMap(),
     onSetTag: (tag: String, key: String, on: Boolean) -> Unit = { _, _, _ -> },
     onDeleteTag: (String) -> Unit = {},
+    onImportTags: (TagImport) -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.LIBRARY) }
     var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
@@ -176,6 +180,32 @@ fun PhotoApp(
         onRefresh()
     }
     val context = LocalContext.current
+    // Tag backup: export writes a readable JSON file, import merges tags from one
+    val exportTags = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            val ok = runCatching {
+                context.contentResolver.openOutputStream(uri)?.use {
+                    it.write(TagBackup.export(tags, state.items).toByteArray())
+                } ?: error("no stream")
+            }.isSuccess
+            Toast.makeText(context, if (ok) "Tags exported" else "Export failed", Toast.LENGTH_SHORT).show()
+        }
+    }
+    val importTags = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val r = runCatching {
+                val text = context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } ?: error("no stream")
+                TagBackup.parse(text, state.items)
+            }
+            val data = r.getOrNull()
+            if (data == null) Toast.makeText(context, "Import failed: not a Photo tag file", Toast.LENGTH_LONG).show()
+            else {
+                onImportTags(data)
+                val note = if (data.missing > 0) " (${data.missing} photos not found)" else ""
+                Toast.makeText(context, "Imported ${data.tags.size} tags, ${data.matched} photos$note", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     val onItem: (MediaItem) -> Unit = {
         if (selection.active) selection.toggle(it.key) else viewerKey = it.key
     }
@@ -200,6 +230,8 @@ fun PhotoApp(
                 },
                 onRefresh = onRefresh,
                 onOpenSettings = onOpenSettings,
+                onExportTags = { exportTags.launch("photo-tags.json") },
+                onImportTags = { importTags.launch(arrayOf("*/*")) },
             )
             if (searching) {
                 SearchField(query, { query = it }) { searching = false; query = "" }
@@ -335,6 +367,8 @@ private fun Header(
     onColumns: (Int) -> Unit,
     onRefresh: () -> Unit,
     onOpenSettings: () -> Unit,
+    onExportTags: () -> Unit = {},
+    onImportTags: () -> Unit = {},
 ) {
     var menu by remember { mutableStateOf(false) }
     var about by remember { mutableStateOf(false) }
@@ -367,6 +401,8 @@ private fun Header(
                         onClick = { openManageMediaSettings(context); menu = false },
                     )
                 }
+                DropdownMenuItem(text = { Text("Export tags") }, onClick = { onExportTags(); menu = false })
+                DropdownMenuItem(text = { Text("Import tags") }, onClick = { onImportTags(); menu = false })
                 DropdownMenuItem(text = { Text("About") }, onClick = { about = true; menu = false })
             }
         }

@@ -45,6 +45,15 @@ class PhotoViewModel(app: Application) : AndroidViewModel(app) {
         tagStore.save(_tags.value)
     }
 
+    /** Adds imported tags to the existing ones (nothing is removed). */
+    fun importTags(data: TagImport) {
+        var merged = _tags.value
+        data.tags.forEach { (name, keys) -> merged = merged + (name to (merged[name].orEmpty() + keys)) }
+        data.colors.forEach { (name, c) -> if (name !in TagColors.map) TagColors.set(name, c) }
+        _tags.value = merged
+        tagStore.save(merged)
+    }
+
     fun deleteTag(tag: String) {
         _tags.value = _tags.value - tag
         TagColors.remove(tag)
