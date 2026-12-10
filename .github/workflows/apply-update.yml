@@ -1,0 +1,56 @@
+name: Apply update zip
+
+# Upload a project .zip to the repo root (Add file -> Upload files) and this workflow
+# unpacks it over the repo (added/changed files are replaced, removed files are deleted),
+# deletes the zip, commits, and starts the Android build.
+# Note: files under .github/ are NOT touched (GitHub does not let this workflow edit workflows).
+
+on:
+  push:
+    branches: [main, master]
+    paths: ['*.zip']
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack zip over the repo
+        run: |
+          set -euo pipefail
+          ZIP=$(ls -t ./*.zip | head -1)
+          NEW="$RUNNER_TEMP/new"
+          mkdir -p "$NEW"
+          unzip -q "$ZIP" -d "$NEW"
+          SRC="$NEW"
+          if [ ! -f "$SRC/gradlew" ]; then
+            mapfile -d '' DIRS < <(find "$NEW" -mindepth 1 -maxdepth 1 -type d ! -name '__MACOSX' -print0)
+            if [ "${#DIRS[@]}" -eq 1 ]; then SRC="${DIRS[0]}"; fi
+          fi
+          if [ ! -f "$SRC/gradlew" ] || [ ! -f "$SRC/app/build.gradle.kts" ]; then
+            echo "::error::The zip does not look like the full project (gradlew or app/build.gradle.kts missing). Nothing was changed."
+            exit 1
+          fi
+          # replace everything except .git and .github with the zip contents
+          rm -rf "$SRC/.github" "$SRC/.git"
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
+          cp -a "$SRC"/. ./
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Update project from uploaded zip"
+          git push
+
+      # Pushes made by this workflow do not start other workflows, so start the build explicitly
+      - name: Start Android build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run android.yml --ref "${{ github.ref_name }}"
