@@ -1,16 +1,27 @@
-name: Android CI
+name: Build APK
 
+# Runs when:
+#   1) push to main/master      -> builds an APK and keeps it in the Actions page (for testing)
+#   2) push a tag like v1.0.2   -> builds, signs with the real key and attaches Photo.apk to the GitHub Release
+#      (if you created the Release on the web first, the APK is attached to it)
+#   3) "Run workflow" button in the Actions tab
+# Version: versionName comes from the tag (v1.0.2 -> 1.0.2), versionCode = 100 + run number (always goes up).
 on:
   push:
     branches: [main, master]
-  pull_request:
+    tags: ['v*', 'V*']
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # need all tags to read the latest version
 
       - uses: actions/setup-java@v4
         with:
@@ -26,12 +37,42 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Build debug APK
+      - name: Decode keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            echo "::error::Missing secret KEYSTORE_BASE64 - not publishing a Release signed with the debug key"
+            exit 1
+          else
+            echo "::warning::No keystore secret - this APK is signed with the old debug key (test build, installs over earlier debug builds)"
+          fi
+
+      - name: Set version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            VN="${GITHUB_REF_NAME#[vV]}"
+          else
+            TAG=$(git describe --tags --abbrev=0 2>/dev/null || true)
+            VN="${TAG#[vV]}"
+            if [ -z "$VN" ]; then VN="1.0.1"; fi
+          fi
+          echo "VERSION_NAME=$VN" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -o pipefail
-          ./gradlew assembleDebug --console=plain 2>&1 | tee build.log
+          ./gradlew assembleRelease --no-daemon --console=plain 2>&1 | tee build.log
 
-      # ถ้า build ล้ม จะสรุปบรรทัด error ของโค้ดไว้ที่หน้าสรุปของรอบนั้นและท้าย log ให้คัดลอกส่งได้ง่าย
+      # If the build fails, the compile errors are summarised on the run page
       - name: Show compile errors
         if: failure()
         run: |
@@ -42,7 +83,21 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: Rename APK
+        run: cp app/build/outputs/apk/release/app-release.apk Photo.apk
+
       - uses: actions/upload-artifact@v4
         with:
-          name: photo-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Photo-apk
+          path: Photo.apk
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" Photo.apk --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" Photo.apk --generate-notes --title "Photo $GITHUB_REF_NAME"
+          fi
