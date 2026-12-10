@@ -194,7 +194,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .panel{box-shadow:0 -6px 20px rgba(0,0,0,.12)!important}
 .acard{touch-action:pan-y}.acard.lifting{transition:none}</style>
 
-<div class="hint">Interactive preview of the current app (v1.0.1). Tap a photo to open it, long-press (hold half a second) to select several, and Pinch the grid (or Ctrl + scroll) to change columns. In Collection, press and hold a card, then drag it onto another to reorder.</div>
+<div class="hint">Interactive preview of the current app (v1.0.3). Tap a photo to open it, long-press (hold half a second) to select several, and Pinch the grid (or Ctrl + scroll) to change columns. In Collection, press and hold a card, then drag it onto another to reorder.</div>
 <div class="phone" id="phone"></div>
 
 <script>
@@ -270,7 +270,7 @@ function viewer(){
   const pl=it.video?`<button class="play press" data-a="vplay" style="${state.playing?"opacity:0":""}"><svg viewBox="0 0 24 24"><path d="${P.play}"/></svg></button>`:"";
   const vc=it.video&&state.chrome?`<div class="vc glass"><button data-a="vplay">${ic(state.playing?"pause":"play",22)}</button><span class="t">${fmtDur(Math.round(it.dur*state.prog))}</span><div class="track" data-a="seek"><i style="width:${state.prog*100}%"></i></div><span class="t">${fmtDur(it.dur)}</span></div>`:"";
   return `<div class="screen viewer ${state.chrome?"":"hidden-chrome"}"><div class="stage" data-a="chrome"><div class="photo" id="vph" style="width:100%;height:100%;aspect-ratio:auto">${hills(it)}</div>${pl}</div>
-  <div class="vtop"><button class="sq glass press" style="background:rgba(0,0,0,.28)" data-a="vback">${ic("back")}</button><button class="sq glass press" style="background:rgba(0,0,0,.28)" data-a="tagdlg">${ic("tag")}</button></div>
+  <div class="vtop"><button class="sq glass press" style="background:rgba(0,0,0,.28)" data-a="vback">${ic("back")}</button><button class="sq glass press" style="background:rgba(0,0,0,.28)" data-a="tagdlg">${ts.length?`<svg class="i" viewBox="0 0 24 24" style="stroke:${tcol([...ts].sort((a,b)=>a.toLowerCase()<b.toLowerCase()?-1:1)[0])};fill:${tcol([...ts].sort((a,b)=>a.toLowerCase()<b.toLowerCase()?-1:1)[0])}"><path fill-rule="evenodd" d="M3 12V4h8l9 9-8 8zM8.4 6.2a1.4 1.4 0 1 0 .01 0z"/></svg>`:ic("tag")}</button></div>
   <div class="vbar">${state.info?"":vc}${info}</div></div>`;
 }
 
@@ -340,7 +340,7 @@ function wmSheetHtml(){
   <div style="font-size:12px;font-weight:500">Templates: tap to use, then drag it on the photo</div>
   <div class="tiles" style="overflow-y:auto">${all.map(t=>`<button class="tile ${cur&&cur.id==t.id?"on":""}" data-tpl="${t.id}">${wmMini(t)}${t.id[0]=="u"?`<span class="tx" data-tdel="${t.id}">&#10005;</span>`:""}</button>`).join("")}</div></div>`;
 }
-const APP_VERSION="1.0.1", APP_BUILD=101;
+const APP_VERSION="1.0.3", APP_BUILD=103;
 const aboutDialog=()=>`<div class="scrim"><div class="dlg">${hdr("About","info")}<div style="font-size:22px;font-weight:700">Photo</div><div style="color:var(--accent);font-weight:600;font-size:15px">Version ${APP_VERSION} (build ${APP_BUILD})</div><div style="color:var(--muted);font-size:13px;line-height:1.45">A photo and video gallery with day-by-day library, collections, tags, a photo editor (adjust, filters, rotate, watermark) and a video editor (trim, crop, rotate, filter, adjust).</div><div style="color:var(--muted);font-size:12px">Package: com.example.photo</div><button class="btn p" data-a="dlgno">Close</button></div></div>`;
 const delTagDialog=t=>{const n=state.tags[t].length;return `<div class="scrim"><div class="dlg">${hdr("Delete tag?","trash").replace('data-a="dlgno"','data-a="tagback"')}<div style="color:var(--muted);font-size:13px">#${t} will be removed from ${n} item${n==1?"":"s"}. Your photos are not deleted.</div><div class="dfoot"><button class="btn" data-a="tagback">Cancel</button><button class="btn d" data-deltag="${t}">Delete</button></div></div></div>`};
 const hdr=(t,ico)=>`<div class="dh">${ico?ic(ico,30):""}<h3>${t}</h3><button class="dx" data-a="dlgno">${ic("close",22)}</button></div>`;
@@ -422,7 +422,7 @@ function bind(){
   q("[data-a=manage]",b=>b.onclick=()=>{state.manage=!state.manage;dlg=tagDialog();render()});
   q("[data-a=tagback]",b=>b.onclick=()=>{dlg=tagDialog();render()});
   q("[data-deltag]",b=>b.onclick=()=>{const t=b.dataset.deltag;delete state.tags[t];delete state.tagColors[t];dlg=tagDialog();render();toast("Tag deleted")});
-  q("[data-tag]",b=>b.onclick=()=>{if(state.manage){dlg=delTagDialog(b.dataset.tag);render();return}const it=items[state.open],a=state.tags[b.dataset.tag],i=a.indexOf(it.id);i<0?a.push(it.id):a.splice(i,1);dlg=tagDialog();render()});
+  q("[data-tag]",b=>b.onclick=()=>{if(state.manage){dlg=delTagDialog(b.dataset.tag);render();return}const it=items[state.open],a=state.tags[b.dataset.tag],i=a.indexOf(it.id);i<0?a.push(it.id):a.splice(i,1);dlg="";render()});
   q("[data-sw]",b=>b.onclick=()=>{state.tc=+b.dataset.sw;dlg=tagDialog();render()});
   q("[data-a=seeall]",b=>b.onclick=()=>{state.seeAll=!state.seeAll;dlg=tagDialog();render()});
   q("[data-a=clrname]",b=>b.onclick=()=>{state.tname="";dlg=tagDialog();render()});

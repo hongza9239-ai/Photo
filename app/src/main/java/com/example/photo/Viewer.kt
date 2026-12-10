@@ -278,13 +278,18 @@ fun ViewerScreen(
                 scaleOut(tween(CHROME_MILLIS, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)), targetScale = 0.5f),
             modifier = Modifier.align(Alignment.TopEnd).then(safe),
         ) {
-            val tagged = current != null && tags.values.any { current.key in it }
+            // first tag (A-Z) on this photo; its colour fills the icon
+            val tagName = current?.let { c -> tags.keys.sortedBy { it.lowercase() }.firstOrNull { c.key in tags[it].orEmpty() } }
+            val tagged = tagName != null
             Box(
                 Modifier.padding(16.dp).size(42.dp).soft(CircleShape).clip(CircleShape)
                     .background(Color.White.copy(alpha = 0.96f))
                     .clickable { showTags = true },
                 contentAlignment = Alignment.Center,
-            ) { ShadowIcon(EditIcons.Tag, if (tagged) "Edit tags" else "Add tag") }
+            ) {
+                if (tagName != null) ShadowIcon(EditIcons.TagFill, "Edit tags", TagColors.colorOf(tagName))
+                else ShadowIcon(EditIcons.Tag, "Add tag")
+            }
         }
 
         AnimatedVisibility(

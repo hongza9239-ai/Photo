@@ -274,7 +274,7 @@ fun TagDialog(
                     shown.forEach { t ->
                         val on = itemKey in tags[t].orEmpty()
                         TagPill(t, TagColors.colorOf(t), selected = on && !manage, size = 11, removable = manage) {
-                            if (manage) confirm = t else onSetTag(t, itemKey, !on)
+                            if (manage) confirm = t else { onSetTag(t, itemKey, !on); onClose() }
                         }
                     }
                 }

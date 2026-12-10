@@ -12,8 +12,8 @@ android {
         applicationId = "com.example.photo"
         minSdk = 26
         targetSdk = 35
-        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 101
-        versionName = System.getenv("VERSION_NAME") ?: "1.0.1"
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 103
+        versionName = System.getenv("VERSION_NAME") ?: "1.0.3"
     }
     // Debug builds use the fixed debug key so they install over each other.
     // Release builds use the real key from environment variables (GitHub secrets in CI,

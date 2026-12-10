@@ -1,6 +1,7 @@
 package com.example.photo.edit
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -57,6 +58,16 @@ object EditIcons {
     val Trash = make("trash", "M6 7l1 13h10l1-13M4 7h16M9 7V4h6v3M10 11v6M14 11v6")
     val Share = make("share", "M5 12v8h14v-8M12 15V4M8 8l4-4 4 4")
     val Tag = make("tag", "M3 12V4h8l9 9-8 8zM7.5 7.3v.01")
+    /** Solid tag (a hole where the dot is); tinted with the tag colour when a photo has a tag */
+    val TagFill: ImageVector = ImageVector.Builder("tagFill", 24.dp, 24.dp, 24f, 24f).addPath(
+        pathData = PathParser().parsePathString("M3 12V4h8l9 9-8 8zM8.4 6.2a1.4 1.4 0 1 0 0.01 0z").toNodes(),
+        pathFillType = PathFillType.EvenOdd,
+        fill = SolidColor(Color.Black),
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = 1.9f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+    ).build()
     val Search = make("search", "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.5 16.5L21 21")
     val Grid = make("grid", "M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z")
     val Star = make("star", "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17l-5.2 2.7 1-5.9-4.3-4.1 5.9-.8z")
